@@ -67,9 +67,6 @@ desktop.ini
 # Raw large API dumps
 06_data/vpg_api/raw/
 
-# Allow committed template, never real .env files
-!.env.example
-
 # Exclude standalone FC 27 research docs & raw research scripts (VPGScout app repo only)
 00_START_HERE.md
 01_mechanics/
