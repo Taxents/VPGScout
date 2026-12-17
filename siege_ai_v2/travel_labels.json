@@ -1,0 +1,13 @@
+{
+  "fixture": 1653934,
+  "method": "Selected travel proposals reviewed as consecutive native 30 Hz crop grids. Approximate interaction brackets, inclusive zero-based frames within each half. No participant identity or recall measurement.",
+  "sources": [
+    "2d9d84951349fdeff8bad9df1177b3ecd7b6e2fddc6d7d67865b41296eb5b039",
+    "5b0710418c6e4fca2bf1643d4a04bca1e2ba9857a68d15152a0684569b0ee274"
+  ],
+  "clips": [
+    {"period":1,"reviewed":[916,944],"release":[917,919],"arrival":[939,942],"side":"AWAY","note":"Blue plays left under pressure. A blue teammate reaches the rolling ball near the touchline."},
+    {"period":1,"reviewed":[10586,10614],"release":[10588,10592],"arrival":[10608,10612],"side":"AWAY","note":"Blue sends the ball diagonally across the central area. The receiving blue player is closely shadowed by white. Exact contact is obscured."},
+    {"period":2,"reviewed":[1351,1389],"release":[1362,1365],"arrival":[1382,1385],"side":"AWAY","note":"Blue carries before a much faster rightward pass. A teammate meets it under pressure. The last control sample precedes release."}
+  ]
+}

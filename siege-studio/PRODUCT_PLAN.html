@@ -1,0 +1,915 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Siege Studio · Product plan</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:22px;color-scheme:dark}body{margin:0;background:#0d0e10;color:#e3e7ed;font:16px/1.63 'Segoe UI',sans-serif}a{color:#70dea0;text-underline-offset:3px}aside{width:274px;position:fixed;inset:0 auto 0 0;background:#141619;border-right:1px solid #2c3037;overflow:auto;padding:23px 16px}aside strong{display:flex;align-items:center;gap:12px;font-size:19px;letter-spacing:-.4px;margin:0 10px 24px}svg{color:#28cd6a;flex:none}nav a{display:flex;align-items:center;padding:6px 9px;color:#c3c9d2;font-size:14px;text-decoration:none;border-radius:4px;gap:10px}nav a:hover{background:#25282e}nav a.active{background:#163322;color:#9be7b4}nav b{font:12px Consolas,monospace;color:#93a09e}nav h4,small{font-size:11px;letter-spacing:1.55px;font-weight:650}nav h4{text-transform:uppercase;margin:20px 10px 5px;color:#96a0ae}small{color:#62dd92}
+main{margin-left:274px;padding:0 clamp(28px,5vw,95px) 120px;max-width:1450px}header{padding:42px 0 35px}h1,h2,h3{line-height:1.17;color:#f5f5f7;letter-spacing:-.035em;text-wrap:balance}h1{font-size:clamp(34px,4.2vw,66px);margin:18px 0 12px}h2{font-size:clamp(27px,2.7vw,41px);margin:9px 0 25px}h3{font-size:23px;margin:37px 0 15px}p,ul,ol{max-width:88ch}li{padding-left:6px;margin:9px 0}li::marker{color:#5ad989}strong{color:#fff}section{border-top:1px solid #30333b;padding:38px 0}header p{font-size:18px;color:#b1bac8;margin:0 0 28px}.table{overflow:auto;border:1px solid #343943;border-radius:5px;margin:20px 0 26px}table{width:100%;border-spacing:0;font-size:14.5px;line-height:1.5}td,th{padding:13px 15px;vertical-align:top;text-align:left;min-width:110px}th{font-weight:600;background:#24282e;color:#f5f5f7}td{border-top:1px solid #292e36;color:#cad2dc}td:first-child{color:#f5f5f7;font-weight:550}tr:nth-child(even){background:#15171b}tr:hover{background:#1b2222}
+.tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:14px}.tools a,button,input{font:inherit;border:1px solid #383d47;padding:8px 13px;border-radius:4px;text-decoration:none;background:#1c1e22;color:#eaf1f7}button{cursor:pointer}button:hover,.tools a:hover{border-color:#28cd6a}input{width:100%;font-size:14px}output{color:#b4bfce;font-size:12px;display:block;margin:4px 8px}#paths{display:grid;grid-template-columns:repeat(3,1fr);margin:30px 0 0;gap:12px}#paths a{padding:16px 18px;font-size:15px;line-height:1.45;text-decoration:none;background:#15191a;border-left:3px solid #28cd6a;color:#c3cdd5}#paths b{display:block;color:#f5f5f7;font-size:16px;margin-bottom:6px}#paths a:hover{background:#192720}mark{background:#ffcf61;color:#17191d}#empty{color:#ebc57a}
+@media(max-width:980px){aside{width:223px}main{margin-left:223px}#paths{grid-template-columns:1fr}nav a{font-size:13px}}
+@media(max-width:720px){aside{position:static;width:auto;padding:14px}aside strong{margin-bottom:10px}main{margin:0;padding:0 18px 60px}nav{max-height:160px;overflow:auto}header{padding-top:25px}td{min-width:154px}}
+@media print{html{color-scheme:light}aside,.tools,#paths,#empty{display:none!important}main{margin:0;padding:0}section,section[hidden]{display:block!important;break-before:page;border:0;padding:0}header{padding-bottom:0}body,main,td,th,small,p,strong,h1,h2,h3,a,td:first-child,header p{color:#111!important;background:white!important}body{font-size:10pt}.table{overflow:visible}td,th{min-width:0;font-size:8.5pt;padding:5pt}tr{break-inside:avoid}h2,h3{break-after:avoid}}
+</style>
+<aside><strong><svg width="30" height="34" viewBox="0 0 30 34" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3H28V17Q28 26 15 32Q2 26 2 17Z"/><path d="M2 16H28M10 3V9H20V3"/><circle cx="15" cy="16" r="4"/></svg>Siege Studio</strong><input type="search" id="search" placeholder="Search the plan" aria-label="Search the plan"><output id="count" aria-live="polite"></output><nav><h4>Direction</h4><a href="#s01"><b>01</b>Product direction</a><a href="#s02"><b>02</b>Starting point &amp; gaps</a><h4>Experience</h4><a href="#s03"><b>03</b>Desktop experience</a><a href="#s04"><b>04</b>Today &amp; match night</a><a href="#s05"><b>05</b>Match Room</a><a href="#s06"><b>06</b>Player assessment</a><a href="#s07"><b>07</b>Recruitment &amp; trials</a><a href="#s08"><b>08</b>Opponent preparation</a><a href="#s09"><b>09</b>Squad &amp; coaching</a><a href="#s10"><b>10</b>Competitions</a><h4>Platform</h4><a href="#s11"><b>11</b>Background work</a><a href="#s12"><b>12</b>Analysis engine</a><a href="#s13"><b>13</b>Data &amp; privacy</a><a href="#s14"><b>14</b>Reports &amp; exports</a><h4>Delivery</h4><a href="#s15"><b>15</b>Delivery roadmap</a><a href="#s16"><b>16</b>Release criteria</a></nav></aside>
+<main><header><small>PRODUCT PLAN &nbsp; / &nbsp; 12 DEC 2026</small><h1>Siege Studio</h1><p>Competitive 11v11 scouting, from the original match to the next team decision.</p><div class="tools"><a href="PRODUCT_PLAN.md">Markdown</a><a href="ANALYSIS_ENGINE_PLAN.md">Engine specification</a><a href="CLUBS_CALIBRATION.md">11v11 research</a><button onclick="window.print()">Print plan</button></div>
+<div id="paths"><a href="#s08"><b>Prepare the next match ↗</b>Opponent patterns, role instructions and a fallback.</a><a href="#s06"><b>Evaluate a player ↗</b>Off-ball work, decisions and responsibility.</a><a href="#s15"><b>Build the product ↗</b>Release order, dependencies and acceptance tests.</a></div></header>
+<p id="empty" hidden>No sections found. Try a shorter search.</p>
+<section id="s01"><small>SECTION 01 / 16</small><h2>Product direction</h2><p><strong>A private scouting department for competitive FC 11v11.</strong> Choose the leagues once. Studio keeps up with the matches, reconstructs the play, builds a memory of players and clubs, and brings the most useful decisions to the coach. Every conclusion opens at the moment that supports it.</p>
+<p><strong>Product specification · 12 December 2026 · Proposed design.</strong> This is the master plan for the Windows app. It governs priorities and user experience. The <a href="TECHNICAL_PLAN.md">system plan</a>, <a href="ANALYSIS_ENGINE_PLAN.md">analysis specification</a> and <a href="CLUBS_CALIBRATION.md">Clubs calibration report</a> supply the technical detail. The <a href="IMPLEMENTATION.md">implementation record</a> and validation files describe earlier builds. Features below are planned unless explicitly identified as observed.</p>
+<h3>What the manager should be able to do</h3>
+<ol>
+<li><strong>Prepare the next match.</strong> Understand the opponent's likely lineup, where their first line can be broken, how they adapt and what to do if they change shape. Take a short, evidence-backed plan into the lobby.</li>
+<li><strong>Understand the last match.</strong> Trace a goal or loss back to the earliest avoidable problem. Recognize the player who protected the team, even when they never touched the ball.</li>
+<li><strong>Recruit for a job.</strong> Find someone who can perform a particular responsibility alongside the current squad. Compare the candidates in similar situations. Decide what to test at trial.</li>
+<li><strong>Develop the team.</strong> Turn recurring findings into a small number of coaching objectives. Recognize improvement in comparable situations across later matches.</li>
+<li><strong>Explore the competition.</strong> Discover emerging players, changes in the meta and tactical ideas that work against similar opposition. Inspect contrary examples before adopting them.</li>
+</ol>
+<p>The default experience assumes one coach, a local PC, Siege as the initial managed club and multiple tracked competitions. Allow changing the managed club without losing the underlying match library. No paid inference, required hosted account or dependency on a continuously available language model. The user owns the choices, notes, corrections and source library.</p>
+<h3>Product principles</h3>
+<ul>
+<li>Automate routine watching. Human review is available for learning, high-impact ambiguity and corrections. A match can finish with useful partial results without anyone pressing Approve.</li>
+<li>Make the player timeline the unit of analysis and the football decision the unit of presentation. A raw track, a VPG player and a scouting judgement are different records.</li>
+<li>Use competitive Clubs footage to establish what is realistic. Formations and declared positions suggest questions. Observed behaviour answers them.</li>
+<li>Make coverage a property of each conclusion. A clear team trend can coexist with uncertain individual attribution in one match.</li>
+<li>Preserve the quality of quiet play. Evaluate availability, discipline, pressure, movement and prevention even when the outcome is unremarkable.</li>
+<li>Prefer a short useful brief over a compulsory dashboard tour. Power users can always reach the observations, uncertainties and definitions.</li>
+</ul>
+<p><strong>Success test.</strong> On a normal match night a coach opens Studio, learns what changed, watches the decisive examples, makes a team or recruitment decision and can revisit whether that decision worked. The coach never has to operate a model or maintain the processing queue.</p>
+</section><section id="s02"><small>SECTION 02 / 16</small><h2>Starting point and gaps</h2><h3>What exists</h3>
+<p>The <a href="ui/app.slint">desktop</a> already has Squad, Scouting, Rankings, Competitions, Clubs, Match Room and Model Lab. <a href="src/main.rs">Rust callbacks</a> support comparison, two league tables, a shortlist, squad depth, formation changes, manual VOD analysis, tactical overlays, arrows and queue controls. Keep the useful interactions and the existing graphite and green visual language. Move from separate tabs toward shared records and saved context.</p>
+<p>A read-only check of the distribution SQLite database on 12 December found ten full-VOD leagues, 3,554 eligible fixtures, 2,908 with no player-match rows and 313 passing the strict 22-player join. The remaining 333 have some records but fail at least one check. The queue also has 3,554 queued entries. Equal counts require an ID reconciliation. Only one match-window row is present. Neither queue size nor that row count establishes the availability of public footage. Reproduce the inventory with the eligibility query in <a href="../siege_ai_v2/baseline.py">baseline.py</a>.</p>
+<p>A <a href="validation/radar-worker.json">development replay</a> took 147.2 seconds for 900 seconds of source. The <a href="validation/radar-resume.json">resume test</a> restored 240 samples, then finished in 163.2 seconds after restart. On this fixture, 77.7% of live samples contained eight or more players on both sides, ball coverage was 37.3% and nine players had candidate links. The <a href="validation/clubs-evidence.json">22 timeline records</a> explicitly include unknown time. The <a href="validation/clubs-motion.html">smooth replay</a> is a display experiment. None of these measurements validate 22 individual grades or league-wide throughput.</p>
+<h3>Product decisions resulting from the audit</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Gap or failure</th>
+<th>Decision</th>
+<th>How to prove the fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A fixture enters the queue before it has usable participant records</td>
+<td>Reconcile lineups independently of VOD work. Retry missing submissions and relink stored evidence when records arrive.</td>
+<td>Compare eligible fixture IDs with dispositions and roster states nightly. No silent omissions.</td>
+</tr>
+<tr>
+<td>A renamed player can lose a shortlist entry</td>
+<td>Migrate username-based references to stable VPG user IDs with historical aliases and unresolved rows.</td>
+<td>Rename and transfer a player in a test copy. Notes, squad plans and history follow the correct person.</td>
+</tr>
+<tr>
+<td>Processing depends on an open desktop</td>
+<td>Keep that default. Offer an explicit tray mode with one worker owner, visible status and a real Quit command.</td>
+<td>Closing, sleeping, waking and restarting never duplicate a job.</td>
+</tr>
+<tr>
+<td>Sampled HUD evidence is easier to recover than ball contacts</td>
+<td>Give ball and control reconstruction priority over new headline metrics.</td>
+<td>Hold out games and count missed passes, false contacts and controller switches.</td>
+</tr>
+<tr>
+<td>A smooth estimate can look like evidence</td>
+<td>Distinguish observed, estimated and unknown intervals in both native and standalone viewers.</td>
+<td>Switching smoothing on or off leaves the ledger, grades and event counts identical.</td>
+</tr>
+<tr>
+<td>Scouting ratings can reward team prestige or incomplete submissions</td>
+<td>Keep the current VPG Index separate. Introduce independently validated role assessments and disclose sample bias.</td>
+<td>Compare the new method against existing stats on unseen players and clubs.</td>
+</tr>
+<tr>
+<td>Two viewers and several outputs can disagree</td>
+<td>Use one versioned event and timeline contract. Native and standalone reports read the same revision.</td>
+<td>Open one event from a table, dossier, queue and export. All land on the same passage.</td>
+</tr>
+<tr>
+<td>Some shape figures are home-only and missing evidence can yield default numbers</td>
+<td>Rebuild derived metrics symmetrically with explicit denominators and nullable values.</td>
+<td>Mirror the teams and coordinates. Values switch sides, unsupported fields stay empty.</td>
+</tr>
+<tr>
+<td>High-level conclusions can outlive a correction or a patch</td>
+<td>Track dependency versions and publish revisions atomically. Label stale views until recomputation.</td>
+<td>Correct one actor and verify every dependent summary changes exactly once.</td>
+</tr>
+<tr>
+<td>Setup currently depends on sibling files and a working Python environment</td>
+<td>Ship a versioned local runtime and a preflight check for GPU, codecs, paths, models, storage and offline readiness.</td>
+<td>Test a clean Windows install, upgrade, repair and rollback without the development checkout.</td>
+</tr>
+</tbody>
+</table></div>
+</section><section id="s03"><small>SECTION 03 / 16</small><h2>The desktop experience</h2><h3>Navigation</h3>
+<p>Use six destinations in the main navigation. A global search field, current club, season and background status remain accessible everywhere. Treat players, clubs, fixtures and saved investigations as objects that can be opened from any destination.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Destination</th>
+<th>First view</th>
+<th>Main actions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Today</strong></td>
+<td>Next fixture, latest analysis and changes that matter</td>
+<td>Prepare, review, resume an investigation</td>
+</tr>
+<tr>
+<td><strong>Matches</strong></td>
+<td>Fixture library and Match Room</td>
+<td>Open replay, import footage, filter events, create a playlist</td>
+</tr>
+<tr>
+<td><strong>Scouting</strong></td>
+<td>Role searches, watchlists and comparisons</td>
+<td>Discover, inspect, shortlist, trial</td>
+</tr>
+<tr>
+<td><strong>Clubs</strong></td>
+<td>Managed club, opponents and tactical profiles</td>
+<td>Analyse, compare, prepare a match plan</td>
+</tr>
+<tr>
+<td><strong>Squad</strong></td>
+<td>Formation, roles, depth and development</td>
+<td>Change a plan, test a pairing, fill a need</td>
+</tr>
+<tr>
+<td><strong>Competitions</strong></td>
+<td>Tables, fixtures, rankings, trends and coverage</td>
+<td>Track, benchmark, compare leagues</td>
+</tr>
+</tbody>
+</table></div>
+<p>Rankings stays directly reachable from Scouting and Competitions through the same saved table. Model Lab moves to <strong>Settings / Analysis diagnostics</strong>. The queue becomes an expandable <strong>Activity</strong> panel. Diagnostics and raw errors remain available without taking up football workspace.</p>
+<p><strong>Global interaction rules</strong></p>
+<ul>
+<li>Search by current or historical name, stable ID, fixture, club, saved search, action or tactical tag. Show team and season to disambiguate. Provide recent items, pinned views, keyboard navigation and a command palette.</li>
+<li>Preserve table sort, filter, scroll, selected player, camera, replay position and comparison side when moving between views. Back returns to the exact prior state.</li>
+<li>A number opens its definition, numerator, denominator, eligible minutes, source and contributing passages. A recommendation opens its examples and strongest counterexample. A blank explains the missing input.</li>
+<li>Offer an optional plain-language question box. Translate only supported questions into typed filters, show the query and scope before answering, and link the result rows. Unsupported questions open a relevant investigation without inventing an answer.</li>
+<li>When a job finishes, update the list immediately. Keep an open evaluation on its original revision until the user chooses the newer one. Show which figures changed.</li>
+<li>Preserve the existing compact desktop table, position badge, pitch and drag interaction styles. Use green for selection and positive status, amber for review, blue for estimates and muted text for unavailable data. Pair colour with icons, line styles and words. Avoid using red to imply culpability.</li>
+</ul>
+<h3>Layout and accessibility</h3>
+<p>Design for 1440 × 900 logical pixels, validate 1280 × 720 through ultrawide and Windows scaling up to 200%. Use a collapsible navigation rail, a flexible main view and an optional evidence pane. On narrow windows the pane replaces the main view with a back path. Allow Match Room to fill a second monitor. Virtualize long lists, persist column layouts and keep player names and sample sizes pinned during horizontal scrolling.</p>
+<p>Support keyboard-only navigation, visible focus, contrast and reduced motion. Provide alternatives to dragging a player and to interpreting a heatmap. Space toggles playback, arrows step the timeline, brackets mark a passage and Escape closes the current overlay. Disable shortcuts in text inputs. Explain each shortcut in the relevant control.</p>
+</section><section id="s04"><small>SECTION 04 / 16</small><h2>Today and the match-night loop</h2><h3>First launch</h3>
+<ol>
+<li>Detect the existing database and saved plans. Show a migration preview and create a recoverable backup before changing schema. Never discard historical notes or user-authored selections.</li>
+<li>Select the managed club, competitions and seasons. Preserve existing tracked leagues. Explain the difference between results, lineups, available footage and supported personal analysis.</li>
+<li>Run a local hardware and storage check. Recommend Balanced for the RTX 4070 Ti. Show the estimated nightly queue, actual last benchmark and the option to pause while playing.</li>
+<li>Start metadata sync before the first VOD finishes. The coach can immediately browse fixtures, select players and create a squad. Show a real example when one becomes available.</li>
+<li>Offer optional tray processing, source retention and notifications separately. Avoid forcing an account or external connection for local files.</li>
+</ol>
+<h3>Returning home</h3>
+<p>The top of Today answers <strong>Who do we play next, what changed, and what needs attention?</strong> The top item is the next fixture with kickoff in local time, opponent, preparation status and one action. If there is no upcoming fixture, show the latest match review or a saved recruitment need. Beneath it show three short lists.</p>
+<ul>
+<li><strong>Since your last visit</strong> surfaces a changed tendency, newly available participant evidence, a correction affecting a decision or a watchlist update. Group by decision and suppress repeated low-value notices.</li>
+<li><strong>Our last match</strong> offers a two-minute review playlist, key tactical change, unresolved moment and a direct link to the full match. Show both positives and fixes.</li>
+<li><strong>Work in progress</strong> restores pinned player comparisons, squad alternatives, trial questions and coaching objectives.</li>
+</ul>
+<h3>The preparation cycle</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>When</th>
+<th>Automatic work</th>
+<th>Coach receives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Upcoming fixture discovered</td>
+<td>Match opponent by stable club ID, collect comparable matches available before kickoff and identify roster uncertainty</td>
+<td>Initial opponent file with coverage</td>
+</tr>
+<tr>
+<td>New opponent footage arrives</td>
+<td>Re-evaluate pattern support and compare against the existing brief</td>
+<td>A concise change list and updated passages</td>
+</tr>
+<tr>
+<td>Before the match</td>
+<td>Freeze a time-stamped plan with one fallback and role instructions</td>
+<td>One-page briefing and optional short playlist</td>
+</tr>
+<tr>
+<td>During play</td>
+<td>Pause heavy GPU work while FC is active. Continue lightweight metadata work only within the configured budget.</td>
+<td>Quiet mode, no gameplay overlays or interruptions</td>
+</tr>
+<tr>
+<td>Result and footage arrive</td>
+<td>Confirm fixture, reconstruct both halves, compare predicted situations to observed opportunities</td>
+<td>Post-match review with evidence for and against the preparation</td>
+</tr>
+<tr>
+<td>Later fixtures</td>
+<td>Track recurrence and compare like situations</td>
+<td>Evidence of improvement, regression or insufficient comparable play</td>
+</tr>
+</tbody>
+</table></div>
+<p>This cycle distinguishes timely results and queue updates from completed video analysis. A live score does not imply a live scouting judgement. A rescheduled or cancelled fixture invalidates preparation reminders and preserves the previous plan as history.</p>
+</section><section id="s05"><small>SECTION 05 / 16</small><h2>Matches and Match Room</h2><h3>One fixture, many sources</h3>
+<p>The library is searchable by competition, season, team, opponent, date, formation, player, action, score state, source quality and analysis status. Show one row per fixture with both halves, source count, lineup status and the latest usable report. Alternate POVs and revised analyses live beneath it. Never show three recordings as three matches.</p>
+<p><strong>Manual work is first-class.</strong> Open a local file, multiple half files or an authorized public VOD link. Propose matching fixtures using teams, date, clock and score. Allow custom scrims with private participants. Let the coach trim periods, align a second feed, correct kits, enter a known appearance or select a specific research question. Original files remain untouched. Unbound footage stays in a private collection until explicitly linked. Automatic and manual work use identical analysis and evidence formats.</p>
+<h3>Match Room layout</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Default</th>
+<th>Advanced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Header</td>
+<td>Teams, score, period, game clock, source time and usable coverage</td>
+<td>Source selector, revision history, alignment and calibration</td>
+</tr>
+<tr>
+<td>Centre</td>
+<td>Synchronized original footage where available and a top-down pitch</td>
+<td>Multi-angle comparison, full pitch, single player follow or side-by-side passage comparison</td>
+</tr>
+<tr>
+<td>Timeline</td>
+<td>Possessions, goals, changes, shots, selected player's participation and gaps</td>
+<td>Presses, runs, team shape, camera cuts, substitutions or disconnect evidence, confidence and corrections</td>
+</tr>
+<tr>
+<td>Evidence pane</td>
+<td>What happened, participants, why it matters and what remains uncertain</td>
+<td>Raw observations, alternative explanations, rule version, related examples and correction controls</td>
+</tr>
+<tr>
+<td>Footer</td>
+<td>Playback, frame step, speed, mark in/out, bookmark and save</td>
+<td>Draw paths, freeze before a decision, export an evidence set, switch observed and smoothed paths</td>
+</tr>
+</tbody>
+</table></div>
+<p>Start in a usable summary showing the story of each half, turning points and the most reliable findings. Open directly at the selected event when arriving from another view. If the VOD is unavailable, the reconstructed pitch, source references and retained annotations still work. Label the missing original clearly.</p>
+<p>Offer overlays in small named groups. <strong>Shape</strong> shows lines and units. <strong>Movement</strong> shows paths, speed changes and player relationships. <strong>Options</strong> shows potential receivers and uncertain passing corridors. <strong>Pressure</strong> shows approach and covered outlets. <strong>Transition</strong> shows the structure before and after the turnover. Enable one main layer by default. Keep inferred arrows and reconstructed estimates visually distinct from observed travel and manual drawings.</p>
+<h3>Possession investigation</h3>
+<p>Every candidate transition gets a stable case, including unresolved cases. Open at the earliest relevant buildup, show the loss at normal speed, then the aftermath. The default sequence contains the following steps.</p>
+<ol>
+<li><strong>Before.</strong> Who had controlled possession, what options were available, who offered support, who removed access and what earlier decision created the situation?</li>
+<li><strong>Disruption.</strong> Identify the release, challenge, touch order or deflection. Classify pass error, reception error, pressure, tackle, interception, denial, aerial contest, loose ball, clearance or unknown. A team gaining territory does not demonstrate control.</li>
+<li><strong>Recovery.</strong> Distinguish the decisive intervention from first secured control. Store the last controller, possibly responsible contributors, presser, lane blocker, challenger, winner, collector and covering players independently. Allow joint credit and unknown responsibility.</li>
+<li><strong>Consequence.</strong> Record retention, reset, progression, immediate loss, entry or shot at supported horizons. A clearance under pressure may be a good decision despite possession changing.</li>
+<li><strong>Recurrence.</strong> Search for the same trigger, lane and role relationships, including successful escapes. Report comparable opportunities and distinct opponents before calling something a weakness.</li>
+</ol>
+<p>One team gain pairs with one opponent loss within the same contest. A same-team rebound, unconfirmed ricochet or restart does not create an extra open-play regain. Never sum recoveries, interceptions and pressure contributions as separate team wins.</p>
+<p><strong>Illustrative case.</strong> A right CB receives a return pass. The striker curves across the pivot lane. The near CM checks too late. An opposing midfielder steps into the pass and another player secures it. The midfielder may deserve the interception, the teammate the recovery and the striker pressure credit. Freeze before release to assess the CB's alternatives. If the far side is missing, leave the claim that a better switch existed open. The emergency defender does not inherit the original error.</p>
+<h3>Coaching and review tools</h3>
+<ul>
+<li><strong>Freeze before release.</strong> Hide the outcome, inspect available options and save a judgement. Reveal what followed and compare the engine's explanation. Use this mode for blind evaluation and player coaching.</li>
+<li><strong>Find similar situations.</strong> Select an action, player role, ball zone or drawn path. Return comparable passages with the same trigger, a different response and a different outcome. Mirror sources for comparison while retaining the original side.</li>
+<li><strong>One-click evidence sets.</strong> Save a moment with context, original VOD time, pitch state, annotations and revision. Assemble by theme, person or opponent. Include positive examples and counterexamples.</li>
+<li><strong>Correct at the source.</strong> Mark wrong fixture, wrong identity interval, missing contact, incorrect outcome, cut, disputed responsibility or unclear. Preview affected reports and apply to one interval by default. Store the original result, correction and reason. Undo and reapply without silently retraining models.</li>
+</ul>
+</section><section id="s06"><small>SECTION 06 / 16</small><h2>The player record and automated eye test</h2><h3>A complete timeline even when observation is incomplete</h3>
+<p>Every fixture participant has a record from entry to exit. Store live intervals for observed identity, candidate identity, anonymous track, uncertain position, missing source and unavailable phase. Preserve raw timestamps and references to interpolated display paths. A missing actor may support an anonymous team event. A roster position never transfers credit to an unseen player.</p>
+<p>For every reliable interval retain functional role, nearby partners and opponents, relative line, phase, score, movement, ball relationship, hazard and opportunity. Split when the player changes job, pressure changes, a teammate steps, the ball switches or control changes. Record staying in place where it preserves a useful position. Every interval remains accessible even if no highlight is generated.</p>
+<h3>Player dossier</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>View</th>
+<th>What the coach sees</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Overview</td>
+<td>Current and historical clubs, functional roles, strongest repeatable tendencies, limitations, latest form and why the sample is reliable or weak</td>
+</tr>
+<tr>
+<td>Match log</td>
+<td>Every appearance, lineup position, actual role intervals, source and named coverage, match assessment and direct replay links</td>
+</tr>
+<tr>
+<td>With the ball</td>
+<td>Receiving, first touch, release timing, pass choices, progression, pressure escapes, carrying, finishing and errors by opportunity</td>
+</tr>
+<tr>
+<td>Without the ball</td>
+<td>Support windows, unused runs, decoys, occupation, width, tracking, screens, cover, reaction after changes and periods of disciplined holding</td>
+</tr>
+<tr>
+<td>Tactical fit</td>
+<td>Behaviour with different partners, formations, opposition press and score. Separate proven roles from projections.</td>
+</tr>
+<tr>
+<td>Development</td>
+<td>Changes over time, saved trial questions, recurring risks, coaching objectives and follow-up evidence</td>
+</tr>
+<tr>
+<td>Sources</td>
+<td>Official VPG fields, footage estimates, corrections, uncertainties, model versions and excluded matches</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Role-specific interpretation</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Job</th>
+<th>Evidence that can change the evaluation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Human goalkeeper</td>
+<td>Starting position relative to release, line movement, claim window, lateral commitment, rebound destination, distribution against pressure</td>
+</tr>
+<tr>
+<td>Central CB</td>
+<td>Protection when partners step out, depth, anticipation, line coherence, delay and release choices</td>
+</tr>
+<tr>
+<td>Outside CB or fullback</td>
+<td>Step timing, channel protection, handovers, recovery behind the wide player and outlet quality</td>
+</tr>
+<tr>
+<td>Single or double pivot</td>
+<td>Access in buildup, central screening, support behind an attack, coordination with the other pivot, response when a teammate vacates space</td>
+</tr>
+<tr>
+<td>CM or CAM</td>
+<td>Third-player availability, pressure escape, timed arrivals, second balls and cover behind the partner</td>
+</tr>
+<tr>
+<td>Wide midfielder or winger</td>
+<td>Holding width, timely depth when space opens, weak-side arrival, delivery selection and far-side recovery</td>
+</tr>
+<tr>
+<td>Striker</td>
+<td>Complementary runs, checking and pinning, space created for another player, layoff quality, press angle and shot choice</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Ratings and uncertainty</h3>
+<p>Keep four separate readings. The VPG record displays submitted figures. The <strong>VPG Index</strong> keeps the existing structured-data method and formula version. The <strong>match assessment</strong> evaluates observed decisions and execution by role. <strong>Squad fit</strong> answers how well a player may cover a particular responsibility alongside specific teammates. Do not mix the existing index, EA grade or team prestige into the independent eye test.</p>
+<ol>
+<li>Define the opportunity before seeing the outcome. Use only information available at the time to estimate realistic options. Treat play after the decision as execution and consequence evidence.</li>
+<li>Compare like situations by functional role, support, pressure, phase, patch, opponent and score. Calibrate available actions and interception windows using 11v11 passages. Avoid claiming knowledge of intention, private controller inputs or voice communication.</li>
+<li>Score decision, execution, off-ball contribution, defensive prevention and tactical protection separately. Hold volume and difficulty apart from effectiveness. Cap repeated contributions within one episode. Avoid charging one mistake again for the later shot and goal.</li>
+<li>Learn role weights from adjudicated, blinded comparisons. Test against a stats-only baseline and an event-only baseline on unseen fixtures and clubs. Investigate discrepancies, especially quiet defenders, goalkeepers and forwards on weaker teams.</li>
+<li>Publish supported dimensions with examples first. Display a calibrated 1–10 match grade only where core role dimensions and uncertainty pass their gates. A sparse match remains ungraded. Do not turn unavailable dimensions into zeros.</li>
+<li>Build long-term profiles with partial pooling, role and patch splits, comparable minutes, opponent diversity and uncertainty. Display recent form separately from established ability. Expose rating revisions and the reason a grade moved.</li>
+</ol>
+<p><strong>Counterexample.</strong> A DM making two tackles may have prevented more dangerous entries than one making seven. To claim it, check the opponent's access when the DM held the lane, whether the opponent had another route, how often the DM was bypassed, and comparable situations where the player stepped instead. If those observations are unavailable, explain what was measured and withhold the comparison.</p>
+</section><section id="s07"><small>SECTION 07 / 16</small><h2>Recruitment and trials</h2><h3>Start with a need</h3>
+<p>A scout can start from an empty position, an existing player's weakness, a desired pattern, a shortlist or an open league search. A recruitment brief captures formation, job, must-have behaviours, tolerable trade-offs, expected partners, competition range, patch and evidence requirements. Provide a structured editor and saved presets. A free-text request populates editable filters where supported.</p>
+<p><strong>Example brief.</strong> Find an outside CB for a 3-1-4-2 who protects the channel when the RM runs behind, can delay a counter without drawing out the central CB, and can pass through the first press. Offer filters for comparable exposures, successful delays, cover arrivals, bypasses and pass choice under pressure. Show whether each measurement is direct, projected or unavailable.</p>
+<h3>Discovery and comparison</h3>
+<ul>
+<li>Keep structured-data discovery available for players with little video. Place these leads in a research group. Do not rank missing footage as poor performance.</li>
+<li>Explain the shortlist order with role fit, opportunity quality, confidence, recent form and actual weaknesses. Allow sorting by one dimension. Offer alternate candidates with different strengths.</li>
+<li>Add a <strong>blind comparison</strong> that hides names, crests and headline ratings until the coach records a judgement. Align passages by the same problem, normalize attacking direction and offer a successful and unsuccessful example for each candidate.</li>
+<li>Add <strong>find a similar player</strong> by playing behaviour and <strong>find a complement</strong> by partner requirements. A matching style and a complementary style are separate queries.</li>
+<li>Show coverage differences, role changes, small samples, dominant-team bias and uncertain cross-league comparability. Restrict conclusions when the conditions differ too much.</li>
+</ul>
+<h3>Shortlist through trial</h3>
+<p>Use saved stages of Discovered, Watching, Shortlisted, Trial planned, Trial reviewed, Signed and Passed. Store multiple boards, private notes, tagged clips, decision date and reason. Keep availability, contact status and contract details user-entered unless a trusted source provides them. Never contact anyone automatically.</p>
+<p>A trial creates two or three observable questions from the biggest uncertainties. For the outside CB example, test a wide turnover with no immediate support, a recovery after the RM advances and an exit under pressure. A private trial VOD can update a private assessment. Keep it separate from competition benchmarks. If the situation never arose, report <strong>untested</strong>. Once a player joins, compare early actual behaviour to the recruitment projection.</p>
+</section><section id="s08"><small>SECTION 08 / 16</small><h2>Clubs, opponent preparation and tactical learning</h2><p>Build a club record across competitions with lineup snapshots, stable participant IDs, patch periods, formation families, tactical phases and opposition context. Distinguish the whole club's history from the current lineup core. A mass roster change should reduce the relevance of older patterns without deleting them.</p>
+<h3>Tactical profile</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>What to derive</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>First buildup</td>
+<td>GK distribution, spare player, pivot access, pressure routes, short exits, direct options and second-ball organization</td>
+</tr>
+<tr>
+<td>Progression</td>
+<td>Passing sequences, switches, carries, third-player links, bypassed lines, changes of tempo and pressure escape</td>
+</tr>
+<tr>
+<td>Final third</td>
+<td>Entry lanes, box occupation, striker pairing, wide runs, far-post and cutback options, displacement of the keeper and shots</td>
+</tr>
+<tr>
+<td>Defensive organization</td>
+<td>Height, compactness, line spacing, early drops, channel protection, runner handovers, screens and weak-side defence</td>
+</tr>
+<tr>
+<td>Pressing</td>
+<td>Trigger opportunities, press attempts, approach angles, outlets denied, support, forced releases, clean escapes and risk after bypass</td>
+</tr>
+<tr>
+<td>Transition</td>
+<td>Players protecting the attack at loss, central access, pressure vs retreat, first outlet, time to threat, recovery and reorganization</td>
+</tr>
+<tr>
+<td>Dead balls</td>
+<td>Delivery zones, near and far runs, blockers, marking, first contacts, short routines, second phases and counter exposure</td>
+</tr>
+<tr>
+<td>Adaptation</td>
+<td>Which structures change when ahead, behind, after halftime, after repeated failure or with different partners</td>
+</tr>
+</tbody>
+</table></div>
+<p>Functional formation comes from observed positions and responsibilities across phases. Show the declared formation alongside it. Do not assume a back three operates as a five in every defensive situation. Against a 3-5-2 separately inspect access to both pivots. For a 3-1-4-2 track the wide runner, outside CB, near CM, protecting DM and far-side response as a connected sequence.</p>
+<h3>Opponent brief</h3>
+<p>The brief is a one-page plan with a deeper evidence view. Lead with three recurring threats and two exploitable problems where supported. For each, show trigger, opponent action, supporting passages, a counterexample, number of comparable opportunities, likely consequence, proposed response and fallback. If only one finding survives, publish one.</p>
+<p>Include expected lineup scenarios, absences only when verified, alternative structures, dead balls, danger players, individual matchups and a late-game contingency. Provide a shareable position-by-position version in short plain language. Example instruction for an observed setup would be <strong>Far CM — when the first striker screens the near pivot, check the far pivot before jumping to the CB.</strong> Mark it as a proposed instruction until tested.</p>
+<h3>Tactical library and feedback</h3>
+<p>Save a recurring sequence as a reusable pattern with conditions, examples, ineffective variations, known counters and patch. Search by trigger or draw a run. Cluster similar passages across clubs after normalizing orientation, then test on later fixtures. Require support across distinct matches and compare with eligible opportunities. Distinguish a frequent action from an effective one.</p>
+<p>Maintain a <strong>prediction record</strong> for every prepared fixture. Freeze the evidence available before kickoff. Afterward mark each hypothesis observed, contradicted, untested or obscured. Compare the planned counter with the response actually used. This is how Studio learns whether its recommendations are useful without treating the final score as proof.</p>
+</section><section id="s09"><small>SECTION 09 / 16</small><h2>Squad, coaching and development</h2><p>Keep the existing formation board, drag and swap, position groups, starters and depth. Preserve saved plans. Add custom formations from editable coordinates, role assignments for each phase and independent plans for different opponents. Allow a player to appear in alternatives but prevent duplicate starters in one XI. Auto-fill creates a preview with a rationale and undo.</p>
+<p><strong>Plan by function.</strong> A slot has duties in buildup, progression, chance creation, defensive block, transitions and dead balls. The coach can mark a duty essential, preferred or experimental. The squad view shows which responsibilities are covered, uncertain, duplicated or missing. A role label alone cannot settle that question.</p>
+<ul>
+<li><strong>Partnerships.</strong> Evaluate CB pairs, double pivots, striker pairs and wide triangles in comparable actual minutes. Show shared samples and how opponents differed. For untested combinations describe expected strengths and risks as projections.</li>
+<li><strong>Scenario test.</strong> Place a trialist into a saved plan and replay representative situations from the managed club. Compare the job to the candidate's actual behaviour in similar episodes. Avoid simulated certainty about chemistry, score or win probability.</li>
+<li><strong>Depth and contingency.</strong> Mark availability per fixture manually, record backups and show which other jobs become uncovered after a change. Save a fallback team sheet. A backup indicates squad planning, without assuming live substitutions are permitted.</li>
+<li><strong>Diagnosis to recruitment.</strong> Selecting a gap opens the corresponding search with role, partner, formation and evidence filters already set. Preserve the plan on return.</li>
+<li><strong>Player coaching.</strong> Select one positive passage, one correctable behaviour and an alternate example. Save a trigger, desired action, observable success criterion and review window. Create a private playlist and a short role sheet.</li>
+<li><strong>Follow-up.</strong> Find later opportunities automatically. Compare frequency and effectiveness under comparable conditions, display counterexamples and avoid grading a behaviour when the player was assigned a different job.</li>
+</ul>
+</section><section id="s10"><small>SECTION 10 / 16</small><h2>Competitions, rankings and league coverage</h2><p>Retain dual tables and recent fixtures. Add a calendar by matchday, club and competition with clear status for scheduled, played, administrative, postponed or disputed games. Connect each result to lineup, source, analysis and opposing club. Preserve prior seasons and time-zone-correct kickoff display.</p>
+<p><strong>Coverage funnel per league.</strong> Show eligible fixtures, reconciled lineups, public source found, bound, both halves present, team analysis usable, individual analysis usable and graded. Permit drilling into exclusions at every step. Report recent freshness and backfill separately. Show how many unique clubs and roles are represented. Never use processed games as the denominator for overall coverage.</p>
+<p><strong>Tracking settings.</strong> Offer Tables, Fixtures and lineups, and Full analysis. Preserve the ten existing full leagues. Set lookback, priority, storage and optional club focus. Prioritizing Siege, upcoming opponents or watched players changes order while all eligible tracked games retain a route to processing. Show expected backlog changes before adjusting a league.</p>
+<p><strong>Rankings.</strong> Offer official VPG statistics, the legacy VPG Index and independently supported role rankings as distinct views. Filter by patch, competition, season, actual role, formation, exposure and evidence. Show the comparison pool and sample. Suppress unsupported ranks and show ties where uncertainty overwhelms the difference. Keep an ungraded prospect view. A decline in broadcast availability must never appear as a drop in player ability.</p>
+<p><strong>League research.</strong> Display how styles, functional shapes, pressing and chance creation vary by tier and patch. Compare teams with similar schedules and roster stability. Explain sampling bias when broadcasters cover only selected clubs. A data change after a patch triggers recalibration before Studio declares a tactical trend.</p>
+</section><section id="s11"><small>SECTION 11 / 16</small><h2>Background operation and match discovery</h2><h3>Ownership and job lifecycle</h3>
+<p>Rust owns desktop state, scheduling intent, settings and service lifetime. A single supervised local worker owns GPU inference. CPU work overlaps network and metadata tasks within a bounded budget. Start with one admitted heavy job. Keep existing leases and checkpoint recovery. Reject duplicate owners using a process lock plus database leases. Store a heartbeat and reclaim expired leases only after verifying ownership.</p>
+<p>Keep four state dimensions for each fixture. One overall progress percentage cannot represent them.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Examples</th>
+<th>Recovery</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fixture and lineup</td>
+<td>Scheduled, confirmed, lineup incomplete, administrative, disputed</td>
+<td>Reconcile by ID, recheck changed data, preserve raw versions</td>
+</tr>
+<tr>
+<td>Footage</td>
+<td>Looking, available, partial, bound, ambiguous, expired, unavailable</td>
+<td>Search another public account, retry later, request an optional manual link</td>
+</tr>
+<tr>
+<td>Processing</td>
+<td>Queued, extracting, reconstructing, refining, paused, retryable, finished</td>
+<td>Resume validated chunks, retry the failing stage, expose useful partial results</td>
+</tr>
+<tr>
+<td>Publication</td>
+<td>Metadata, team evidence, provisional names, validated dimensions, graded, superseded</td>
+<td>Gate each claim, retain prior revision, withdraw invalid claims</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Discovery.</strong> Reuse the VPG-linked public account resolver. Search across both teams and relevant participants. Deduplicate channels, archives and repeated recordings. A stream may contain several matches. Bind each window independently using kickoff tolerance, clubs and aliases, score progression, final result, clock continuity, lobby and adjacent fixtures. Never accept a score alone. Preserve the reason for choosing or rejecting a window. Store stable source links and offsets, never short-lived signed URLs or access credentials.</p>
+<p><strong>Scheduling.</strong> Retain 15-minute routine scanning as the starting configuration. Refresh known match windows more frequently near expected results where provider limits allow. Back off with jitter on failures and rate limits. Prioritize sources likely to expire, imminent opponents, the managed club and newly completed matches. Reserve a share of capacity for the oldest eligible fixtures, rotate leagues and measure oldest waiting age. Revisit missing sources after archives or lineup data become available. Expiry is distinct from a failed model.</p>
+<p><strong>Interruption.</strong> Pause heavy work on FC launch, thermal or memory pressure, explicit pause or low disk. Resume from the last verified compatible chunk. A restart can still require re-fetching source media. Use model, code, source, period, settings and input fingerprints before reuse. Store no permanent source video by default. Allow an explicit local archive policy only for material the user is entitled to retain. Never delete user-provided originals.</p>
+<p><strong>Activity drawer.</strong> Show current job, stage, remaining work, next fixture, last successful sync, reason for any pause and time of next retry. Offer prioritize, retry, pause, skip, supply source, inspect evidence and open report. Bulk actions preview affected fixture counts. Quiet by default. Surface only meaningful changes, blocked work with an action or a requested digest.</p>
+</section><section id="s12"><small>SECTION 12 / 16</small><h2>Analysis architecture and local performance</h2><p>The complete specification lives in the <a href="ANALYSIS_ENGINE_PLAN.md">analysis engine plan</a>. The following boundaries are binding across the product.</p>
+<h3>Match processing</h3>
+<ol>
+<li><strong>Verify the source.</strong> Identify live intervals, periods, breaks, replays, score changes and discontinuities. Preserve presentation timestamps and separately mapped game clocks. Use real elapsed source time for physics.</li>
+<li><strong>Initialize identities.</strong> Start from the VPG appearance record and lobby. Combine multiple OCR reads, role and team constraints, kickoff and marker consistency. EA IDs are optional. A display name, shirt colour or single role observation is insufficient.</li>
+<li><strong>Observe both teams.</strong> Combine native-rate radar crops where supported, compact local PlayerNet, heavier fallback detection, kit checks, camera calibration and overhead marks. Treat identical opposition symbols and switching indicators conservatively. Handle alternative GK views separately.</li>
+<li><strong>Align additional sources.</strong> Use public alternate POVs for missing identities and disputed contacts. Fit a piecewise time map from clock anchors and matching motion. Process useful intervals first. Refuse uncertain fusion and count the event once.</li>
+<li><strong>Reconstruct trajectories.</strong> Associate detections using motion, side, marker and perspective. Preserve alternative assignments during crossings. Resolve from later evidence. Apply forward and backward smoothing within reliable segments. Evaluate constrained interpolation against hidden intervals. Keep original observations and uncertainty. Provide 30 Hz display and 1 Hz export targets for every slot and the ball, including explicit unknown states.</li>
+<li><strong>Resolve the ball and control.</strong> Train a local multi-frame heatmap model for FC footage. Use adaptive higher-rate crops around contacts, abrupt direction changes, aerials and crowded challenges. Separate contact, contested ball, control, travel, keeper hold and dead ball. Preserve uncertain touch order. Never award a touch from an invented intermediate point.</li>
+<li><strong>Build one action ledger.</strong> Link touches, releases, receivers, carries, pressure, challenges, passes, shots, blocks, saves, rebounds, restarts and recoveries to the same possession chronology. Assign outcomes and contributors independently. Avoid hidden input claims and duplicated events.</li>
+<li><strong>Analyse the whole team.</strong> Build a shared spatial graph of players, lanes and space. Estimate realistic arrival, turn and ball travel using FC examples. Generate opportunities independently of recorded successes. Account for stationary positioning and alternate duties. Reuse local calculations across all 22 participants.</li>
+<li><strong>Evaluate choices and patterns.</strong> Use only information available before a choice to assess options. Compare the observed action and later outcome separately. Use role-relative baselines and compact temporal models where they outperform explicit rules. Search for patterns in training fixtures and confirm against later ones. State limitations.</li>
+<li><strong>Publish supported claims.</strong> Create structured summaries with source jumps, denominators, alternative explanations and missing evidence. Template reports work offline. An optional small local language model may phrase validated findings, with a fact check against the ledger. It cannot change the event store, invent counts or assign personal fault.</li>
+</ol>
+<h3>Compute strategy for the RTX 4070 Ti</h3>
+<p>Treat the single measured fast run as a baseline for one layout. Test typical, difficult, multi-view and unsupported broadcasts. First pass estimates coverage and flags high-value windows. A second pass spends compute on ambiguities likely to change the actor, outcome or grade. Audit random apparently easy passages to catch systematic misses. Heavy fallback work enters a separate refinement queue.</p>
+<p>Use FFmpeg for sequential decode and benchmark hardware decode. Crop radar before full-frame inference. Keep local PyTorch weights warm. Test mixed precision, batch sizes 4, 8 and 16 and accelerated inference against the same locked examples. Profile CPU preprocessing, transfer, total VRAM, shared GPU load, network and export. Reduce batch size on memory pressure, release allocations for gaming and avoid mandatory scene-by-scene language inference.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Capacity target</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>120 seconds mean per playable fixture</td>
+<td>Includes source acquisition, inference, refinement and export in the measured workload. Track p50, p95 and fallback share separately.</td>
+</tr>
+<tr>
+<td>188 playable fixtures per peak day</td>
+<td>At the target mean, about 6 h 16 min of service. An eight-hour window allows roughly 153 seconds per fixture. A burst of 111 in an hour will queue.</td>
+</tr>
+<tr>
+<td>3,554 historical fixtures</td>
+<td>At 120 seconds each, the all-playable scenario is about 118.5 continuous hours. Do not promise that every archive exists.</td>
+</tr>
+<tr>
+<td>Interactive desktop</td>
+<td>Proposed p95 under 200 ms for local indexed navigation and under 500 ms to seek already decoded local evidence. Measure cold and warm starts separately.</td>
+</tr>
+<tr>
+<td>Zero required inference fees</td>
+<td>Include model and codec availability in preflight. Expose measured disk, transfer and GPU use. Electricity and storage remain real costs.</td>
+</tr>
+</tbody>
+</table></div>
+<p>If targets conflict, preserve measurement integrity. Shorten the wait for preliminary team reports, reuse cached observations and defer refinement. Never relax identity or responsibility thresholds to empty a queue.</p>
+</section><section id="s13"><small>SECTION 13 / 16</small><h2>Data, integrity and privacy</h2><h3>The records Studio owns</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Record family</th>
+<th>Keys and facts</th>
+<th>Lifecycle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Competition, club, player, alias, membership</td>
+<td>Provider IDs, source, valid dates, season, patch and team history</td>
+<td>Version new information and retain historical spellings</td>
+</tr>
+<tr>
+<td>Fixture, appearance, lineup slot, participation interval</td>
+<td>Fixture plus team and stable participant ID where confirmed, nominal slot and evidence</td>
+<td>Store placeholders independently until resolved</td>
+</tr>
+<tr>
+<td>Archive, view, period, source map</td>
+<td>Provider, archive ID, window, presentation times, clock anchors, hashes and rights mode</td>
+<td>Refresh availability independently of the analysis</td>
+</tr>
+<tr>
+<td>Job, chunk, run, revision</td>
+<td>Fixture, source fingerprints, stage, model versions, lease, retry, quality and publication pointer</td>
+<td>Atomic publication and rollback</td>
+</tr>
+<tr>
+<td>Observation, trajectory, role interval</td>
+<td>Time, view, object, position, uncertainty, candidate identity and estimator</td>
+<td>Immutable measurements, replaceable derived arrays</td>
+</tr>
+<tr>
+<td>Episode, action, opportunity, contribution</td>
+<td>Time range, actors, team, type, outcome, dependencies and unresolved hypotheses</td>
+<td>Stable references across revisions or explicit supersession</td>
+</tr>
+<tr>
+<td>Metric, assessment, recommendation</td>
+<td>Subject, scope, numerator, denominator, eligible time, confidence, version, supporting and contradicting episodes</td>
+<td>Recompute only affected dependencies</td>
+</tr>
+<tr>
+<td>Search, board, trial, squad plan, brief, playlist, objective</td>
+<td>Local owner, stable links, private copy, timestamps and decision history</td>
+<td>Preserve through roster changes, corrections and updates</td>
+</tr>
+</tbody>
+</table></div>
+<p>Keep SQLite for indexed relations and user data, immutable compressed files for positions and dense arrays. Store run manifests and checksums. Use indexes over fixture/time, subject/role/date, action/zone and job readiness. Materialize summaries for browsing. Load long trajectories on demand in chunks. At 30 Hz, 23 slots over 900 seconds yield 621,000 states. Even 16 bytes per state would be about 9.9 MB per match before indexes and evidence. Benchmark real retention costs and avoid storing redundant expanded arrays.</p>
+<h3>Identity migration</h3>
+<p>Back up and verify the database. Inventory username references in shortlists, saved squad JSON, dossiers, comparison and historical runs. Add stable ID fields alongside legacy names. Resolve only unique historical matches with supporting club and appearance evidence. Preserve unmatched entries visibly. Compare before and after counts and references, including the two current shortlist entries and one saved squad plan. Switch reads only after reconciliation. Test on copies and retain a reversible migration.</p>
+<h3>Publication, corrections and backups</h3>
+<ul>
+<li>Quarantine historical video estimates without valid provenance. A database row is insufficient evidence of approval. Preserve original structured records and separate private observations.</li>
+<li>Store the version of every source, rule, model and benchmark. Each published metric references one consistent revision. Exclude superseded contributions from aggregates.</li>
+<li>Corrections append a scoped override. Preview downstream effects, recompute in staging, validate, then swap the active revision. If an event splits, flag affected bookmarks rather than silently moving them. Keep human decisions distinct from automatic evaluation.</li>
+<li>Preserve frozen pre-match plans and historical assessments. Show a revision notice on old exports. Allow comparing the original report with the corrected one.</li>
+<li>Separate database, settings, models, derived evidence, temporary media and user-provided originals in storage controls. Show what is recoverable and what a cleanup would remove. Verify recovery from an interrupted write and a backup restore.</li>
+<li>Keep personal notes, private trials and contact details local. Export only chosen content. No automatic messages, external publishing or cloud uploads. Sanitize provider text and imported files, escape report output and omit tokens and private paths from diagnostics.</li>
+</ul>
+</section><section id="s14"><small>SECTION 14 / 16</small><h2>Deliverables inside the app</h2><div class="table"><table>
+<thead>
+<tr>
+<th>Output</th>
+<th>Audience and format</th>
+<th>Required content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Instant match summary</td>
+<td>Coach, desktop</td>
+<td>Coverage, key passages, turning points, top uncertainties and what changed</td>
+</tr>
+<tr>
+<td>Full player review</td>
+<td>Scout, dossier and offline HTML</td>
+<td>Role, opportunities, positive and negative episodes, development, uncertainty and comparison pool</td>
+</tr>
+<tr>
+<td>Opponent briefing</td>
+<td>Coaches, printable one-page report</td>
+<td>Triggers, likely routes, counters, fallback, lineup alternatives and source references</td>
+</tr>
+<tr>
+<td>Team role sheet</td>
+<td>Players, copyable plain text grouped by position</td>
+<td>Short trigger and action instructions, individual jobs and coordination with partners</td>
+</tr>
+<tr>
+<td>Recruitment report</td>
+<td>Manager, comparison and trial board</td>
+<td>Role fit, evidence, weaknesses, sample limitations, trade-offs and trial questions</td>
+</tr>
+<tr>
+<td>Playlist</td>
+<td>Coach or player, local viewing or timestamp manifest</td>
+<td>Context, annotations, identity and source states, original times and missing playback indicators</td>
+</tr>
+<tr>
+<td>Research export</td>
+<td>Analyst, CSV and versioned JSON</td>
+<td>Definitions, IDs, periods, observations vs estimates, opportunities, missingness and model revision</td>
+</tr>
+</tbody>
+</table></div>
+<p>Provide a share preview with private notes off by default, optional pseudonyms and a clear statement of which links require the original archive. Generate text and exports locally. Keep a portable, offline evidence viewer for machines without Studio. Do not expose provisional individual blame in a player-facing role sheet.</p>
+</section><section id="s15"><small>SECTION 15 / 16</small><h2>Engineering ownership and release order</h2><h3>Keep the current stack and split by responsibility</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Existing area</th>
+<th>Proposed boundary</th>
+<th>First change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="ui/app.slint">app.slint</a> and <a href="src/main.rs">main.rs</a></td>
+<td>Shared shell, route state, workspace components, search and background supervisor</td>
+<td>Extract one workspace at a time behind current callbacks. Add typed navigation by entity and evidence time.</td>
+</tr>
+<tr>
+<td><a href="src/db.rs">db.rs</a>, <a href="src/vpg_api.rs">vpg_api.rs</a> and <a href="../siege_ai_v2/fixtures.py">fixtures.py</a></td>
+<td>Provider adapters, canonical identity, read queries and versioned migrations</td>
+<td>Give each table one migration owner and test the Rust/Python contract on the same fixtures.</td>
+</tr>
+<tr>
+<td><a href="../siege_ai_v2/auto_queue.py">auto_queue.py</a>, <a href="../siege_ai_v2/queue_lease.py">queue_lease.py</a> and <a href="../siege_ai_v2/hls_streamer.py">hls_streamer.py</a></td>
+<td>Source discovery, bound windows, scheduling, streaming and checkpoint lifecycle</td>
+<td>Separate eligibility, availability, progress and publication. Reconcile all tracked IDs.</td>
+</tr>
+<tr>
+<td><a href="../siege_ai_v2/pipeline.py">pipeline.py</a>, <a href="../siege_ai_v2/radar_world.py">radar_world.py</a> and <a href="../siege_ai_v2/replay_motion.py">replay_motion.py</a></td>
+<td>Observations, tracking, trajectory storage and rendering</td>
+<td>Freeze source and clock interfaces. Keep display estimates separate from evidence.</td>
+</tr>
+<tr>
+<td><a href="../siege_ai_v2/control_ledger.py">control_ledger.py</a>, <a href="../siege_ai_v2/match_evidence.py">match_evidence.py</a> and <a href="../siege_ai_v2/stage6_tactics.py">stage6_tactics.py</a></td>
+<td>One possession ledger, player intervals, team phases, actions and opportunity evaluation</td>
+<td>Consolidate duplicate calculations, require both-team tests and classify missing evidence explicitly.</td>
+</tr>
+<tr>
+<td><a href="src/runs.rs">runs.rs</a> and <a href="src/pitch.rs">pitch.rs</a></td>
+<td>Versioned report reader, source-time lookup and native rendering</td>
+<td>Open the same event from the desktop and standalone report. Support older runs as read-only.</td>
+</tr>
+<tr>
+<td><a href="src/rating.rs">rating.rs</a> and <a href="src/squad.rs">squad.rs</a></td>
+<td>Legacy index, validated video assessments, squad plans and fit projections</td>
+<td>Preserve legacy index semantics, introduce separate assessment records and stable participant references.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use a versioned local job manifest and result manifest. Rust submits work, receives progress and reads validated outputs. Python owns inference and writes analysis artifacts in staging. Database writes use short transactions and verified ownership. Avoid loading entire seasons or video arrays on the UI thread. Keep model training, benchmarking and release promotion separate from ordinary analysis.</p>
+<h3>Delivery sequence</h3>
+<p>Each release should be useful in its own right. Finish its acceptance test before enabling dependent claims. User-facing features that rely only on metadata may ship while vision work continues.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Release</th>
+<th>Scope</th>
+<th>Demonstration required before moving on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>R0 · Protect existing work</strong></td>
+<td>Backup, migration tests, coverage audit, lineup repair, source provenance, legacy report isolation</td>
+<td>Restore a copy. Preserve the shortlist, saved squad, contracts and manual notes. Reconcile all eligible IDs and explain missing lineups.</td>
+</tr>
+<tr>
+<td><strong>R1 · Connected desktop</strong></td>
+<td>Today, global navigation, Activity, fixture library, stable IDs, typed evidence links, manual import and health checks</td>
+<td>From a real fixture open a participant and return to the same passage. Import a private scrim without affecting league records.</td>
+</tr>
+<tr>
+<td><strong>R2 · Trustworthy replay</strong></td>
+<td>Period synchronization, lobby identity, both-side tracking, interpolation, evidence viewer, correction workflow and alternate views</td>
+<td>Compare original and reconstructed passages including crossings, hidden names, keeper view, failed source, restart and both halves. No invented contact or duplicated fixture.</td>
+</tr>
+<tr>
+<td><strong>R3 · Possession and actions</strong></td>
+<td>Temporal ball model, control decoder, contacts, passes, carries, regains, duels, shots, saves and outcomes</td>
+<td>Trace a team change from release to aftermath. Evaluate independently across unseen games. The wrong player never receives credit by default.</td>
+</tr>
+<tr>
+<td><strong>R4 · Automated eye test</strong></td>
+<td>Role intervals, shape, lane availability, off-ball opportunities, pressing, transitions, goalkeeper and set-play modules</td>
+<td>Produce an evidence-backed account for a low-touch DM, wide player, emergency cover defender and GK. Show negative cases and uncertainty.</td>
+</tr>
+<tr>
+<td><strong>R5 · Scouting and opposition</strong></td>
+<td>Dossiers, comparisons, tactical library, club patterns, saved searches, pre-match brief and feedback</td>
+<td>Prepare a previously unseen fixture using only earlier footage. Reopen after the match and audit each prediction.</td>
+</tr>
+<tr>
+<td><strong>R6 · Decisions and development</strong></td>
+<td>Squad duties, partnerships, recruitment briefs, blind trials, playlists, role sheets and objectives</td>
+<td>Trace a squad need into a trial question, then evaluate it against later footage. Demonstrate a case that stays untested.</td>
+</tr>
+<tr>
+<td><strong>R7 · Independent ratings</strong></td>
+<td>Blinded scout calibration, opportunity adjustment, confidence, cohort rankings and stable revisions</td>
+<td>Beat simpler baselines on unseen matches. Demonstrate withholding a weak grade and reversing an erroneous attribution.</td>
+</tr>
+<tr>
+<td><strong>R8 · Unattended operation</strong></td>
+<td>Packaged runtime, recovery, storage policy, optional tray, peak-night scheduling, accessibility and performance</td>
+<td>A clean PC install, interrupted upgrade, gaming pause, expired VOD, overnight batch, restore and rollback all pass without corrupting local work.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Reliability, evaluation and performance tests run from R0. R8 is the final acceptance exercise for unattended release. Treat the older engineering estimates as scope references. Forecast calendar time after timing full annotations, measuring held-out failure rates and profiling several real match nights. The absence of a defensible accuracy estimate should never be hidden behind a launch date.</p>
+<h3>First implementation backlog</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Deliverable</th>
+<th>Depends on</th>
+<th>Acceptance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01</td>
+<td>Read-only inventory and discrepancy report</td>
+<td>Existing database</td>
+<td>List duplicate or missing IDs, cached views, legacy estimates, unresolved references and source freshness.</td>
+</tr>
+<tr>
+<td>02</td>
+<td>Backup, migration dry run and rollback</td>
+<td>01</td>
+<td>Compare checksums and row invariants before and after a test restore.</td>
+</tr>
+<tr>
+<td>03</td>
+<td>Stable player and club references</td>
+<td>02</td>
+<td>Handle aliases, absent IDs, transfers and conflicting names without merging individuals.</td>
+</tr>
+<tr>
+<td>04</td>
+<td>Lineup repair and historical reconciliation</td>
+<td>03</td>
+<td>Reconcile the 2,908 missing and 333 incomplete cases by explicit disposition. Show availability separately from import failure.</td>
+</tr>
+<tr>
+<td>05</td>
+<td>Versioned fixture, source and report contracts</td>
+<td>02</td>
+<td>Read prior runs, reject mismatched sources, isolate unverified historical statistics.</td>
+</tr>
+<tr>
+<td>06</td>
+<td>Fixed development and held-out datasets</td>
+<td>01</td>
+<td>Freeze source hashes, annotations, patch, role and split definitions. Prevent reuploads crossing splits.</td>
+</tr>
+<tr>
+<td>07</td>
+<td>Evidence navigation and shared report reader</td>
+<td>03, 05</td>
+<td>Match Room, player, club and queue all reach the same time and revision.</td>
+</tr>
+<tr>
+<td>08</td>
+<td>Today, Activity and manual import</td>
+<td>04, 07</td>
+<td>Resume context, explain failed jobs, protect originals and avoid duplicate match records.</td>
+</tr>
+<tr>
+<td>09</td>
+<td>Real replay comparison harness</td>
+<td>05, 06</td>
+<td>Test identity, interpolation, cross-view alignment and contact errors, including unflagged play.</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Adaptive ball and control experiments</td>
+<td>09</td>
+<td>Compare accuracy, latency and resource cost against the existing worker. Promote only improvements that satisfy coverage gates.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>First complete demonstration.</strong> Choose an actual tracked match. From Today open a possession change, view the approach and second ball, inspect the candidate actor's timeline, correct an ambiguous contact, verify dependent reports update once, then return to the original search. Repeat after a restart. Demonstrate the same workflow with incomplete footage. This is the initial vertical slice used to keep every layer connected.</p>
+</section><section id="s16"><small>SECTION 16 / 16</small><h2>Quality, acceptance and continuous improvement</h2><h3>Evidence release policy</h3>
+<p>Publish separately by source family, action type and claim. A game can have a validated team chronology, provisional tactical analysis and no player grades. Unsupported cells carry a missing reason, never a placeholder zero. Operators can review experimental outcomes locally without allowing them into published aggregate rankings.</p>
+<p>Use the <a href="ANALYSIS_ENGINE_PLAN.md">full benchmark definitions</a> with at least 30 development fixtures and an independent initial set of at least 20 additional games across tracked leagues where available. Expand until each important claim has enough independent evidence. Split by fixture, club, broadcaster and time, keeping alternate views and reuploads together. Include low-quality sources, both halves, unseen patches and quiet passages. Review original continuous movement, double-label disputed cases and measure reviewer agreement.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Release gate</th>
+<th>Proposed acceptance target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Inventory and durability</td>
+<td>Every eligible fixture accounted for. Zero lost user decisions or duplicate active revisions in recovery tests.</td>
+</tr>
+<tr>
+<td>Binding</td>
+<td>At least 99.5% precision and 95% recall on known accessible complete sources. Withhold ambiguous windows.</td>
+</tr>
+<tr>
+<td>Reconstruction</td>
+<td>Median position error ≤1.5 m and p95 ≤4 m against independent reference. Eight observed players each side for ≥75% of live time for broad team-shape eligibility. Require specific players for specific claims.</td>
+</tr>
+<tr>
+<td>Identity</td>
+<td>At least 99% precision on published named actions and 80% recall on independently nameable actions. Report share of all actions as well.</td>
+</tr>
+<tr>
+<td>Ball and control</td>
+<td>At least 95% ball precision and 90% visible-ball recall. Team regains at least 95% precision and 85% recall within one source second. Score actor and collector separately.</td>
+</tr>
+<tr>
+<td>Behaviour</td>
+<td>Validate each action and explanation separately. Measure missing opportunities and false claims per match alongside detection accuracy.</td>
+</tr>
+<tr>
+<td>Ratings</td>
+<td>Outperform stats-only and event-only models on blind evaluations with uncertainty bounds. Check role, tier and source quality bias.</td>
+</tr>
+<tr>
+<td>Operations</td>
+<td>No accidental publication, lost checkpoints, repeated jobs or gaming interference in the validated workload. Measure real throughput including failures and refinement.</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Product tests beyond model accuracy</h3>
+<ul>
+<li><strong>Coach usefulness.</strong> Time finding the evidence for a claim, preparing a brief, comparing two candidates and identifying a reason for missing data. Initial design goals are three interactions from a finding to its evidence and a usable pre-match summary in under two minutes when data is ready.</li>
+<li><strong>Trust.</strong> Audit a random sample of confident decisions, missed quiet passages and corrections by category. Record how often unsupported personal claims would have reached a user. Correctness matters before the number of generated insights.</li>
+<li><strong>Fairness.</strong> Monitor who is missing from player rankings by league, role, kit visibility, team strength, footage source and patch. Separate less broadcast from worse player.</li>
+<li><strong>Regression.</strong> Test side swaps, mirrored pitch, missing markers, name collisions, anonymous opponents, incomplete lineups, contact reversals, multiple matches per VOD, same score twice, replays, halftime, scrims, keeper perspective, network loss and low disk.</li>
+<li><strong>Operations.</strong> Measure queue age by league, capture before expiry, retry reasons, end-to-end wall time, memory, disk growth, temperature, gaming pause latency and correction recomputation. Keep diagnostics local and exportable after redaction.</li>
+</ul>
+<h3>What deliberately waits</h3>
+<p>A public player marketplace, cloud collaboration, automated outreach, live in-game coaching, generated controller claims, guessed player builds and fully simulated match predictions are outside this release. They add distribution, consent or reliability problems before the core scouting experience is proven. Preserve export and provider boundaries so future work does not require replacing the match record.</p>
+<p><strong>Definition of done.</strong> Studio can run through a competition cycle, preserve its own evidence, explain what it could not see, independently evaluate supported play, prepare the next opponent, help recruit for a role and revisit the results. A coach can challenge any conclusion and see the original moment behind it.</p>
+</section></main>
+<script>
+const input=document.querySelector('#search'),sections=[...document.querySelectorAll('section')],links=[...document.querySelectorAll('nav a')],raw=sections.map(x=>x.innerHTML),text=sections.map(x=>x.textContent.toLowerCase())
+function filter(){
+ const q=input.value.trim().toLowerCase()
+ let n=0
+ sections.forEach((s,i)=>{
+  s.innerHTML=raw[i];s.hidden=links[i].hidden=!text[i].includes(q)
+  links[i].style.display=s.hidden?'none':'flex'
+  if(s.hidden)return
+  n++
+  if(q.length<2)return
+  const w=document.createTreeWalker(s,NodeFilter.SHOW_TEXT),nodes=[]
+  while(w.nextNode())nodes.push(w.currentNode)
+  for(const node of nodes){
+   const t=node.data,l=t.toLowerCase();let j=l.indexOf(q),a=0
+   if(j===-1)continue
+   const f=document.createDocumentFragment()
+   while(j>=0){f.append(t.slice(a,j));const m=document.createElement('mark');m.textContent=t.slice(j,j+q.length);f.append(m);a=j+q.length;j=l.indexOf(q,a)}
+   f.append(t.slice(a));node.replaceWith(f)
+  }
+ })
+ document.querySelector('#count').textContent=q?n+' matching sections':''
+ document.querySelector('#empty').hidden=!!n
+}
+input.oninput=()=>{filter();window.scrollTo(0,0)}
+input.onkeydown=e=>{if(e.key==='Enter')document.querySelector('section:not([hidden]) mark,section:not([hidden]) h2')?.scrollIntoView()}
+document.querySelector('#paths').onclick=()=>{input.value='';filter()}
+function current(){
+ const visible=sections.filter(s=>!s.hidden)
+ const s=visible.filter(x=>x.getBoundingClientRect().top<=100).pop()||visible[0]
+ links.forEach(a=>a.classList.toggle('active',a.hash==='#'+s?.id))
+}
+window.addEventListener('scroll',current,{passive:true});current()
+</script></html>

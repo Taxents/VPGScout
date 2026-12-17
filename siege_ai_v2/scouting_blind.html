@@ -1,0 +1,96 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Siege Studio · Blind assessment</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:32px 4%;max-width:1450px;background:#0d1015;color:#f1f5fb;font:15px/1.5 "Segoe UI",sans-serif;color-scheme:dark}
+header,.row,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,nav{justify-content:space-between}
+header{padding-bottom:18px;border-bottom:1px solid #29303a}b{color:#7ee5c9}main{display:grid;grid-template-columns:1.75fr 1fr;gap:24px;margin-top:24px}
+aside,section{padding:18px;border:1px solid #283442;border-radius:8px;background:#131a22}
+canvas{width:100%;display:block}h1{font-size:24px;margin:0 0 12px}h2{font-size:17px;margin:10px 0}
+p,small{color:#abc0d0}input,button,select{font:inherit;padding:8px 12px;border:1px solid #364559;border-radius:5px;background:#1a2532;color:inherit;max-width:100%}
+button{cursor:pointer}button:hover{border-color:#79d7c0}button:disabled{opacity:.5;cursor:default}
+.primary{color:#072c26;background:#83e5c7;font-weight:600}#scrub{flex:1;accent-color:#83e5c7}
+#rubric{min-height:4.5em}nav{margin-top:24px}#status{color:#f8cb85}label{display:block;margin:10px 0}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+</style>
+<header><b>SIEGE　/　BLIND ASSESSMENT</b><div class=row><input aria-label="Reviewer code" placeholder="Reviewer code" id="reviewer"><button id="export">Export judgements</button></div></header>
+<main><section><canvas id="pitch" width="1130" height="760" aria-label="Anonymous tracking replay"></canvas>
+<div class=row><button id="play">Play build-up</button><input id="scrub" aria-label="Time" type="range" min="0" max="12" value="0"><span id="time"></span></div>
+<p>Mint attacks right and protects the left goal. Gold marks the subject, blue the possible ball carrier. Hollow symbols indicate estimates.</p>
+</section>
+<aside><b id="progress"></b><h1 id="kind"></h1><p id="rubric"></p>
+<h2>1　Before the decision</h2><p>Was the opportunity available? Consider nearby opponents, team spacing and defensive cover. Choose unclear if the evidence is incomplete.</p>
+<div class=row><select id="before" aria-label="Opportunity"><option value="">Select judgement</option><option value="yes">Available</option><option value="no">Unavailable</option><option value="unknown">Unclear</option></select><button id="reveal" class=primary>Lock and reveal</button></div>
+<div id="response" hidden><h2>2　After the decision</h2><p>Judge the movement in context. A pass or touch is optional. Leave the response untested when the opportunity was absent or unclear.</p>
+<select id="after" aria-label="Response"><option value="">Select response</option><option value="effective">Created or protected space</option><option value="limited">Limited improvement</option><option value="missed">Missed the opening</option><option value="unknown">Untested</option></select></div>
+<p id="status" role="status"></p></aside></main>
+<nav><button id="previous">Previous</button><small id="count"></small><button id="next">Next case</button></nav>
+<footer><small>Development set · Reconstructed positions at 6 Hz · No player ratings. Export your decisions before closing this page.</small></footer>
+<script>
+const data=__TASKS__, $=id=>document.getElementById(id), ctx=$('pitch').getContext('2d')
+let index=0,frame=0,timer=null
+const votes={},task=()=>data.tasks[index],vote=()=>votes[task().code]
+function draw(t){
+ frame=Math.min(vote()?24:12,Math.max(0,Math.round(t)))
+ $('scrub').value=frame;$('time').textContent=((frame-12)/6).toFixed(2)+' s'
+ ctx.fillStyle='#153e37';ctx.fillRect(0,0,1130,760)
+ ctx.strokeStyle='#75a99b';ctx.lineWidth=2;ctx.strokeRect(40,40,1050,680)
+ ctx.beginPath();ctx.moveTo(565,40);ctx.lineTo(565,720);ctx.stroke()
+ ctx.beginPath();ctx.arc(565,380,91.5,0,Math.PI*2);ctx.stroke()
+ for(const x of [40,1090]){
+  const d=x===40?1:-1;ctx.strokeRect(x,178,165*d,404);ctx.strokeRect(x,288,55*d,184)
+ }
+ const pts=task().samples[frame]
+ pts.forEach(([x,y,direct],j)=>{
+  const X=x*10+40,Y=y*10+40,col=j===22?'#fff':j<11?'#71e6c6':'#f4938d'
+  const carrier=['goal protection','defensive cover'].includes(task().kind)?11:1
+  if(j===0||j===carrier){ctx.strokeStyle=j?'#72bcff':'#fed575';ctx.lineWidth=5;ctx.beginPath();ctx.arc(X,Y,22,0,7);ctx.stroke()}
+  ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=3;ctx.beginPath();ctx.arc(X,Y,j===22?8:12,0,7)
+  if(direct)ctx.fill();ctx.stroke()
+ })
+}
+function stop(){clearInterval(timer);timer=null;$('play').textContent=vote()?'Play sequence':'Play build-up'}
+function play(){
+ if(timer){stop();return}
+ if(frame>=Number($('scrub').max))draw(0)
+ $('play').textContent='Pause'
+ timer=setInterval(()=>{draw(frame+1);if(frame>=Number($('scrub').max))stop()},1000/6)
+}
+function update(){
+ $('count').textContent=Object.values(votes).filter(v=>v.after).length+' of '+data.tasks.length+' complete'
+}
+function load(i){
+ index=i;stop()
+ const r=vote(),kind=task().kind
+ $('progress').textContent='Case '+(i+1)+' / '+data.tasks.length
+ $('kind').textContent=kind[0].toUpperCase()+kind.slice(1)
+ $('rubric').textContent={
+ 'wide movement':'Look for an onside channel behind the line and a teammate able to release the ball.',
+ 'central support':'Look for a chance to offer an angle to the ball carrier while preserving cover behind the ball.',
+ 'defensive cover':'Can the subject cover the first defender while protecting the central lane? Check the runner behind before judging.',
+ 'goal protection':'Check the deepest player’s angle to the left goal, near post and cutback. Mark unclear if the goalkeeper cannot be identified.',
+ 'throw-in support':'Can the subject offer a short throw without drawing another defender into the receiving lane?'
+ }[kind]
+ $('before').disabled=$('reveal').disabled=!!r;$('before').value=r?.before||''
+ $('response').hidden=!r;$('after').value=r?.after||'';$('after').disabled=r?.before!=='yes'
+ $('scrub').max=r?24:12;$('previous').disabled=i===0;$('next').disabled=i===data.tasks.length-1
+ $('status').textContent=r?'Initial judgement locked.':'The next two seconds are hidden.'
+ update();draw(0)
+}
+$('reveal').onclick=()=>{
+ const before=$('before').value
+ if(!before||vote()){ $('status').textContent='Select an opportunity judgement first.';return }
+ votes[task().code]={before,after:before==='yes'?null:'unknown'}
+ load(index);draw(12);play()
+}
+$('after').onchange=()=>{if(vote()?.before==='yes'){vote().after=$('after').value||null;update()}}
+$('play').onclick=play;$('scrub').oninput=()=>{stop();draw(+$('scrub').value)}
+$('previous').onclick=()=>load(index-1);$('next').onclick=()=>load(index+1)
+$('export').onclick=()=>{
+ const reviewer=$('reviewer').value.trim()
+ if(!reviewer||!Object.keys(votes).length){$('status').textContent='Enter a reviewer code and record a judgement.';return}
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({batch:data.batch,rubric:data.rubric,reviewer,votes})],{type:'application/json'}))
+ a.download='blind-review-'+data.batch.slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+load(0)
+</script></html>

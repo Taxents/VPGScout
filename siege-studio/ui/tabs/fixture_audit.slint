@@ -1,0 +1,410 @@
+import { ComboBox, LineEdit, ListView } from "std-widgets.slint";
+import { T, FlatBtn } from "../theme.slint";
+
+export struct AuditDot {
+    slot: int, px: float, py: float, lift: float,
+    seen: bool, measured: bool, away: bool, disputed: bool, highlighted: bool,
+    label: string,
+}
+export struct CameraBox {
+    valid: bool, ax: float, ay: float, bx: float, by: float,
+    cx: float, cy: float, dx: float, dy: float,
+}
+export struct AuditEvent {
+    index: int, stamp: string, title: string, detail: string, uncertain: bool, away: bool,
+}
+export struct AuditGap {
+    start: float, end: float,
+}
+export global AuditState {
+    in-out property <[string]> fixtures;
+    in-out property <int> fixture: -1;
+    in-out property <string> date;
+    in-out property <string> home;
+    in-out property <string> away;
+    in-out property <string> coverage;
+    in-out property <bool> ready;
+    in-out property <bool> published;
+    in-out property <bool> busy;
+    in-out property <string> message;
+    in-out property <string> status;
+    in-out property <string> time;
+    in-out property <float> progress;
+    in-out property <bool> playing;
+    in-out property <bool> camera-on: true;
+    in-out property <CameraBox> camera;
+    in-out property <[AuditDot]> dots;
+    in-out property <[AuditEvent]> events;
+    in-out property <[AuditGap]> gaps;
+    in-out property <string> event-clock;
+    in-out property <int> focus-event: -1;
+    in-out property <int> focus-row: -1;
+    in-out property <int> category;
+    in-out property <[string]> participants;
+    in-out property <int> player;
+    in-out property <[string]> subjects;
+    in-out property <int> subject: -1;
+    in-out property <string> headline;
+    in-out property <string> proof;
+    in-out property <string> values;
+    in-out property <string> detail;
+    in-out property <bool> withdrawn;
+    in-out property <bool> can-edit;
+    in-out property <float> span-start;
+    in-out property <float> span-end;
+    in-out property <int> speed: 1;
+    in-out property <bool> importing;
+    in-out property <bool> dropping;
+    in-out property <string> recording;
+    in-out property <bool> paired;
+    in-out property <string> second-recording;
+    in-out property <string> match-id;
+    in-out property <string> start;
+    in-out property <string> duration;
+    in-out property <string> home-tag;
+    in-out property <string> away-tag;
+    callback command(string,int);
+    callback seek(float);
+}
+
+component SmallText inherits Text {
+    font-size: 12px;
+    color: T.text-sec;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+component Field inherits VerticalLayout {
+    in property <string> label;
+    in-out property <string> value;
+    spacing: 4px; alignment: center;
+    SmallText { text: root.label; height: 18px; }
+    LineEdit { min-width: 0px; horizontal-stretch: 1; text <=> root.value; height: 32px; accessible-label: root.label; }
+}
+
+component Pitch inherits Rectangle {
+    background: #1B483F;
+    clip: true;
+    border-radius: T.r-md;
+    property <color> ink: #9BC6B7;
+    property <color> home: #88CAFF;
+    property <color> away: #FFB678;
+    property <length> unit: root.width / 105;
+    property <CameraBox> cam: AuditState.camera;
+    for stripe in 5: Rectangle {
+        background: #1D4D43;
+        x: stripe * root.width / 5;
+        width: root.width / 10;
+    }
+    Rectangle { width: 1px; x: root.width / 2; background: root.ink; }
+    Rectangle {
+        x: (root.width - self.width) / 2; y: (root.height - self.height) / 2;
+        width: root.unit * 18.3; height: self.width; border-radius: self.width / 2;
+        border-width: 1px; border-color: root.ink;
+    }
+    Rectangle { x: root.width / 2 - 2px; y: root.height / 2 - 2px; width: 4px; height: 4px; border-radius: 2px; background: root.ink; }
+    for side in 2: Rectangle {
+        x: side * (root.width - self.width); width: root.unit * 16.5;
+        height: root.unit * 40.32; y: (root.height - self.height) / 2;
+        border-width: 1px; border-color: root.ink;
+        Rectangle {
+            x: side * (parent.width - self.width);
+            width: root.unit * 5.5; height: root.unit * 18.32;
+            y: (parent.height - self.height) / 2; border-width: 1px; border-color: root.ink;
+        }
+        Rectangle {
+            x: (side == 0 ? 11 : 5.5) * root.unit - 2px;
+            y: parent.height / 2 - 2px; width: 4px; height: 4px; border-radius: 2px; background: root.ink;
+        }
+    }
+    Path {
+        viewbox-width: 105; viewbox-height: 68;
+        stroke-width: 1px; stroke: root.ink;
+        commands: "M16.5 26.69 A9.15 9.15 0 0 1 16.5 41.31 M88.5 26.69 A9.15 9.15 0 0 0 88.5 41.31";
+    }
+    if AuditState.camera-on && root.cam.valid: Path {
+        viewbox-width: 105; viewbox-height: 68;
+        stroke: #C0DCFF99; stroke-width: 1.5px; fill: #BADEFF1D;
+        MoveTo { x: root.cam.ax; y: root.cam.ay; }
+        LineTo { x: root.cam.bx; y: root.cam.by; }
+        LineTo { x: root.cam.cx; y: root.cam.cy; }
+        LineTo { x: root.cam.dx; y: root.cam.dy; }
+        Close { }
+    }
+    Rectangle { border-color: #9BC6B7BB; border-width: 1px; border-radius: T.r-md; }
+    for dot in AuditState.dots: Rectangle {
+        visible: dot.seen;
+        property <bool> ball: dot.slot == 22;
+        property <color> fill: self.ball ? #FFFFFF : dot.away ? root.away : root.home;
+        width: self.ball ? max(9px, 1.25 * root.unit) + min(5px, dot.lift * 0.6px) : max(13px, 1.9 * root.unit);
+        height: self.width; border-radius: self.width / 2;
+        x: clamp(dot.px * root.unit - self.width / 2, 0px, root.width - self.width);
+        y: clamp(dot.py * root.unit - self.width / 2 - min(22px, dot.lift * 2.8px), 0px, root.height - self.height);
+        background: dot.measured ? self.fill : #16352F;
+        border-color: dot.measured ? (self.ball ? #071F24 : #14483A) : self.fill;
+        border-width: dot.measured ? 1px : 2px;
+        if dot.lift > 0.1: Rectangle {
+            x: 1px; y: min(22px, dot.lift * 2.8px) + 2px; width: parent.width - 2px;
+            height: self.width * 0.55; border-radius: self.height / 2; background: #081C1DA6;
+        }
+        if dot.highlighted || dot.disputed: Rectangle {
+            x: -4px; y: -4px; height: parent.height + 8px; width: parent.width + 8px;
+            border-radius: self.width / 2; border-width: 1.5px;
+            border-color: dot.disputed ? T.gold : T.text;
+        }
+        if dot.label != "" && (dot.highlighted || marker.has-hover): Rectangle {
+            width: min(172px, label.preferred-width + 14px); height: 23px;
+            x: clamp((parent.width - self.width) / 2, -parent.x, root.width - parent.x - self.width);
+            y: parent.y < 30px ? parent.height + 6px : -29px;
+            background: #101114E8; border-radius: 6px;
+            label := Text {
+                x: 7px; width: parent.width - 14px; font-size: 11.5px; font-weight: 600;
+                color: T.text; text: dot.label; overflow: elide; vertical-alignment: center;
+            }
+        }
+        marker := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { AuditState.command("marker",dot.slot); }
+        }
+    }
+}
+
+
+component Inspector inherits Rectangle {
+    background: T.surface; border-width: 1px; border-color: T.border; border-radius: T.r-panel;
+    VerticalLayout {
+        padding: 12px; spacing: 9px;
+        HorizontalLayout {
+            height: 32px; spacing: 8px;
+            ComboBox {
+                horizontal-stretch: 1; model: ["All events","Possession","Defending","Goalkeepers","Shots and goals","Unclear","Controls","Runs in behind"];
+                current-index: AuditState.category; accessible-label: "Event type";
+                selected(value) => { AuditState.command("category",self.current-index); }
+            }
+            SmallText { text: AuditState.events.length + " events"; min-width: 70px; horizontal-alignment: right; }
+        }
+        if AuditState.participants.length > 1: ComboBox {
+            height: 32px; model: AuditState.participants; current-index: AuditState.player;
+            accessible-label: "Player in this match";
+            selected(value) => { AuditState.command("player",self.current-index); }
+        }
+        Rectangle { height: 1px; background: T.border; }
+        Rectangle {
+            vertical-stretch: 1;
+            clip: true;
+            if AuditState.events.length == 0: SmallText {
+                text: "No events in this selection"; horizontal-alignment: center;
+            }
+            feed := ListView {
+                content-y: clamp(-AuditState.focus-row * 51px + self.height * 0.3, min(0px,self.height - self.content-height), 0px);
+                for item in AuditState.events: Rectangle {
+                    height: 51px; border-radius: T.r-md;
+                    background: item.index == AuditState.focus-event ? T.accent-dim : pick.has-hover ? T.hover : transparent;
+                    HorizontalLayout {
+                        padding-left: 9px; padding-right: 9px; spacing: 8px;
+                        SmallText { width: 52px; text: item.stamp; color: T.accent; font-weight: 550; }
+                        VerticalLayout {
+                            alignment: center; spacing: 2px;
+                            Text {
+                                text: item.title; color: item.uncertain ? T.gold : T.text; font-size: 13px;
+                                font-weight: 600; overflow: elide; height: 18px; vertical-alignment: center;
+                            }
+                            if item.detail != "": SmallText { text: item.detail; height: 16px; }
+                        }
+                    }
+                    pick := TouchArea { mouse-cursor: pointer; clicked => { AuditState.command("event",item.index); } }
+                }
+            }
+        }
+        Rectangle { height: 1px; background: T.border; }
+        HorizontalLayout {
+            height: 21px; spacing: 5px;
+            Text {
+                text: AuditState.headline; font-weight: 650; color: T.text; font-size: 14px;
+                vertical-alignment: center; overflow: elide; horizontal-stretch: 1;
+            }
+            if AuditState.event-clock != "": SmallText { text: AuditState.event-clock; }
+        }
+        if AuditState.subjects.length > 1: ComboBox {
+            height: 32px; model: AuditState.subjects; current-index: AuditState.subject; accessible-label: "Event participant";
+            selected(value) => { AuditState.command("subject",self.current-index); }
+        }
+        if AuditState.proof != "": SmallText { text: AuditState.proof; height: 18px; color: T.text; }
+        if AuditState.detail != "": SmallText { text: AuditState.detail; height: 18px; }
+        if AuditState.values != "": SmallText { text: AuditState.values; height: 18px; color: T.accent; }
+        if AuditState.can-edit: HorizontalLayout {
+            height: 30px; spacing: 8px; alignment: start;
+            if AuditState.span-end > AuditState.span-start: FlatBtn {
+                label: "Trace"; small: true; clicked => { AuditState.command("trace",0); }
+            }
+            if !AuditState.busy: FlatBtn {
+                label: AuditState.withdrawn ? "Undo withdrawal" : "Withdraw identity"; small: true;
+                active: AuditState.withdrawn; clicked => { AuditState.command("decision",0); }
+            }
+        }
+    }
+}
+
+component Transport inherits Rectangle {
+    height: 70px;
+    VerticalLayout {
+        spacing: 5px;
+        Rectangle {
+            height: 22px;
+            Rectangle {
+                height: 5px; y: 6px;
+                border-radius: 2.5px; background: T.active;
+                Rectangle { x: 0px; width: parent.width * AuditState.progress; border-radius: 2.5px; background: T.accent; }
+                if AuditState.span-end > AuditState.span-start: Rectangle {
+                    x: parent.width * AuditState.span-start;
+                    width: max(2px,parent.width * (AuditState.span-end - AuditState.span-start));
+                    height: 9px; y: -2px; border-radius: 3px; background: T.good;
+                }
+                Rectangle {
+                    width: 13px; height: 13px; border-radius: 6.5px; background: white; y: -4px;
+                    x: (parent.width - self.width) * AuditState.progress;
+                }
+            }
+            for gap in AuditState.gaps: Rectangle {
+                x: min(parent.width - 1px,parent.width * gap.start);
+                width: max(1px,parent.width * (gap.end - gap.start));
+                y: 17px; height: 3px; background: T.gold;
+            }
+            seek := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { AuditState.seek(clamp(self.mouse-x / self.width,0,1)); }
+                moved => { if self.pressed { AuditState.seek(clamp(self.mouse-x / self.width,0,1)); } }
+            }
+        }
+        HorizontalLayout {
+            spacing: 5px;
+            FlatBtn { label: "−5s"; clicked => { AuditState.command("skip",-5); } }
+            FlatBtn { label: "‹"; width: 29px; accessible-role: button; accessible-label: "Previous sample"; clicked => { AuditState.command("step",-1); } }
+            FlatBtn { width: 70px; accent: true; label: AuditState.playing ? "Pause" : "Play"; clicked => { AuditState.command("play",0); } }
+            FlatBtn { label: "›"; width: 29px; accessible-role: button; accessible-label: "Next sample"; clicked => { AuditState.command("step",1); } }
+            FlatBtn { label: "+5s"; clicked => { AuditState.command("skip",5); } }
+            SmallText { text: "VOD   " + AuditState.time; width: 132px; height: 31px; horizontal-alignment: center; color: T.text; }
+            ComboBox {
+                width: 82px; height: 31px; model: ["0.5×","1×","2×","4×"]; current-index: AuditState.speed;
+                accessible-label: "Playback speed"; selected(value) => { AuditState.command("speed",self.current-index); }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            if AuditState.gaps.length > 0: FlatBtn {
+                label: "Next gap"; clicked => { AuditState.command("gap",1); }
+            }
+            FlatBtn { label: "Field of view"; active: AuditState.camera-on; clicked => { AuditState.camera-on = !AuditState.camera-on; } }
+        }
+    }
+}
+
+component ImportBar inherits Rectangle {
+    height: AuditState.paired ? 146px : 84px;
+    background: T.surface; border-width: 1px; border-color: AuditState.dropping ? T.accent : T.border-strong;
+    border-radius: T.r-panel;
+    VerticalLayout {
+        padding: 13px; spacing: 8px;
+        HorizontalLayout {
+            spacing: 10px;
+            Field { label: "Fixture ID"; value <=> AuditState.match-id; width: 105px; }
+            Field { label: AuditState.paired ? "First half" : "Local recording"; value <=> AuditState.recording; horizontal-stretch: 1; }
+            VerticalLayout { alignment: end; padding-bottom: 1px; FlatBtn { label: "Browse"; clicked => { AuditState.command("browse",0); } } }
+            VerticalLayout { alignment: end; padding-bottom: 1px; FlatBtn {
+                label: "Two halves"; active: AuditState.paired;
+                clicked => { AuditState.paired = !AuditState.paired; AuditState.message = ""; }
+            } }
+            if !AuditState.paired: Field { label: "Start (s)"; value <=> AuditState.start; width: 74px; }
+            if !AuditState.paired: Field { label: "Length (s)"; value <=> AuditState.duration; width: 77px; }
+            Field { label: "Home tag"; value <=> AuditState.home-tag; width: 79px; }
+            Field { label: "Away tag"; value <=> AuditState.away-tag; width: 79px; }
+            VerticalLayout { alignment: end; padding-bottom: 1px; FlatBtn { label: "Queue"; accent: true; clicked => { AuditState.command("submit",0); } } }
+        }
+        if AuditState.paired: HorizontalLayout {
+            spacing: 10px;
+            Field { label: "Second half"; value <=> AuditState.second-recording; horizontal-stretch: 1; }
+            VerticalLayout { alignment: end; padding-bottom: 1px; FlatBtn { label: "Browse"; clicked => { AuditState.command("browse",1); } } }
+            SmallText { text: "Use complete halves in match order."; }
+        }
+    }
+}
+
+
+export component FixtureAudit inherits Rectangle {
+    background: T.bg;
+    VerticalLayout {
+        padding-left: 16px; padding-right: 16px; padding-top: 12px; padding-bottom: 12px; spacing: 10px;
+        HorizontalLayout {
+            height: 34px; spacing: 10px;
+            if AuditState.fixtures.length > 0: ComboBox {
+                height: 33px; width: min(460px,root.width * 0.365);
+                model: AuditState.fixtures; current-index: AuditState.fixture;
+                accessible-label: "Fixture"; selected(value) => { AuditState.command("fixture",self.current-index); }
+            }
+            if AuditState.fixtures.length == 0: Text {
+                text: "Fixture audit"; color: T.text; font-size: 19px; font-weight: 650; vertical-alignment: center;
+            }
+            SmallText { text: AuditState.date; horizontal-stretch: 1; }
+            FlatBtn { label: "Local recording"; active: AuditState.importing; clicked => { AuditState.importing = !AuditState.importing; } }
+            FlatBtn { label: "Jobs"; clicked => { AuditState.command("jobs",0); } }
+            if AuditState.published && !AuditState.busy: FlatBtn { label: "Export standalone HTML"; clicked => { AuditState.command("export",0); } }
+        }
+        if AuditState.importing: ImportBar { }
+        if AuditState.message != "": HorizontalLayout {
+            height: 24px; spacing: 8px;
+            SmallText { text: AuditState.message; color: T.accent; horizontal-stretch: 1; }
+            if !AuditState.busy: SmallText { text: "Dismiss"; color: T.text-sec; min-width: 58px;
+                TouchArea { mouse-cursor: pointer; clicked => { AuditState.message = ""; } }
+            }
+        }
+        if !AuditState.ready: Rectangle {
+            vertical-stretch: 1;
+            background: T.surface; border-radius: T.r-panel; border-width: 1px; border-color: T.border;
+            VerticalLayout {
+                alignment: center; spacing: 12px;
+                Text { text: AuditState.busy ? "Opening fixture…" : "No fixture selected"; color: T.text;
+                    font-size: 20px; font-weight: 650; horizontal-alignment: center; }
+                if !AuditState.busy: SmallText { text: "Drop a recording here or find a completed fixture."; horizontal-alignment: center; height: 20px; }
+                if !AuditState.busy: HorizontalLayout {
+                    alignment: center; spacing: 10px;
+                    FlatBtn { label: "Fixtures"; clicked => { AuditState.command("library",0); } }
+                    FlatBtn { label: "Choose recording"; accent: true; clicked => { AuditState.command("browse",0); } }
+                }
+            }
+        }
+        if AuditState.ready: HorizontalLayout {
+            vertical-stretch: 1; spacing: 12px;
+            Rectangle {
+                horizontal-stretch: 1; background: T.surface; border-radius: T.r-panel;
+                border-width: 1px; border-color: T.border;
+                VerticalLayout {
+                    padding: 14px; spacing: 9px;
+                    HorizontalLayout {
+                        height: 24px; spacing: 12px;
+                        SmallText { color: #88CAFF; text: AuditState.home; font-weight: 650; font-size: 13px; }
+                        SmallText { color: #FFB678; text: AuditState.away; font-weight: 650; font-size: 13px; }
+                        SmallText { horizontal-alignment: right; text: AuditState.coverage; horizontal-stretch: 1; }
+                    }
+                    Rectangle {
+                        vertical-stretch: 1;
+                        Pitch {
+                            width: min(parent.width,parent.height * 105 / 68); height: self.width * 68 / 105;
+                            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+                        }
+                    }
+                    HorizontalLayout {
+                        height: 21px; spacing: 10px;
+                        SmallText { text: "●  Measured"; width: 85px; }
+                        SmallText { text: "○  Estimated"; width: 89px; }
+                        if AuditState.gaps.length > 0: SmallText { text: "━  " + AuditState.gaps.length + (AuditState.gaps.length == 1 ? " gap" : " gaps"); color: T.gold; }
+                        SmallText { text: AuditState.status; color: T.text-sec; horizontal-alignment: right; horizontal-stretch: 1; }
+                    }
+                    Transport { }
+                }
+            }
+            Inspector { width: clamp(root.width * 0.27,326px,420px); }
+        }
+    }
+    if AuditState.dropping: Rectangle {
+        background: T.scrim; border-width: 2px; border-color: T.accent; border-radius: T.r-panel;
+        Text { text: "Drop recording"; color: T.text; font-size: 23px; font-weight: 650; horizontal-alignment: center; vertical-alignment: center; }
+    }
+}

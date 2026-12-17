@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Siege Studio | Fixture audit</title>
+<style>
+:root{color-scheme:dark;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#101114;color:#f5f5f7;--line:#34363d;--blue:#82beff}
+*{box-sizing:border-box}body{max-width:1450px;margin:auto;padding:clamp(12px,3vw,34px)}header,footer,.controls,.row{display:flex;align-items:center;gap:14px}header{justify-content:space-between;margin-bottom:20px}h1{font-size:clamp(18px,2.4vw,27px);margin:6px 0 0;font-weight:650}h2{font-size:15px;margin:0;padding:16px;border-bottom:1px solid var(--line)}small,#status{color:#c0c2cc;font-size:12px}main{display:grid;grid-template-columns:minmax(0,1fr) clamp(270px,25vw,340px);gap:14px}.card{border-radius:16px;background:#1b1c20;border:1px solid var(--line);overflow:hidden}canvas{width:100%;display:block}.controls,footer{padding:12px;flex-wrap:wrap}footer{justify-content:space-between}button,input,select{font:inherit;accent-color:var(--blue)}button,select{border-radius:8px;color:inherit;background:#282a30;border:1px solid #4b4e57;padding:7px 12px;cursor:pointer}button:hover{background:#31343b}button:focus-visible,select:focus-visible{outline:2px solid var(--blue)}#play{background:#1266ce;min-width:72px}#seek{flex:1;min-width:90px}output{font-variant-numeric:tabular-nums}aside{display:flex;min-height:0;flex-direction:column}#events{flex:auto;height:0;overflow:auto}#events button{width:100%;border-radius:0;text-align:left;background:transparent;display:flex;gap:12px;border:0;border-bottom:1px solid var(--line);padding:11px 15px}#events button:hover,#events button.now{background:#213e5d}time{color:var(--blue);font-variant-numeric:tabular-nums;min-width:46px}.names{overflow-wrap:anywhere;line-height:1.55}.home{color:#84c7ff}.away{color:#ffb77d}footer{border-top:1px solid var(--line)}label{display:flex;gap:5px;align-items:center}#status{min-height:20px}@media(max-width:850px){main{grid-template-columns:1fr}#events{height:310px}header{align-items:flex-start}.controls{gap:7px}output{font-size:12px}}
+time{white-space:nowrap}time small{display:block;color:#aab1bf;margin-top:3px;font-size:11px}
+.names{flex:1}.names small{display:block;white-space:pre-line}.metric{color:var(--blue)}
+.legend{font-size:12px;color:#c0c2cc}.uncertain{color:#efc575}#status{width:100%;line-height:1.55}
+#events button:focus-visible{outline-offset:-3px}input:focus-visible{outline:2px solid var(--blue)}
+button:disabled{opacity:.5;cursor:default}
+</style>
+<header><div><small>SIEGE STUDIO &nbsp; / &nbsp; FIXTURE AUDIT</small><h1 id="teams"></h1></div><small id="date"></small></header>
+<main>
+<section class="card">
+<canvas width="1575" height="1020" aria-label="Overhead pitch and camera coverage" id="pitch"></canvas>
+<div class="controls"><button id="play">Play</button>
+<button id="prev" aria-label="Previous sample" title="Previous sample">‹</button><button id="next" aria-label="Next sample" title="Next sample">›</button>
+<input id="seek" type="range" min="0" step=".001" aria-label="Recording time"><output id="clock"></output>
+<select id="speed" aria-label="Playback speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></div>
+<footer><span class="home" id="home"></span><span class="away" id="away"></span>
+<span class="legend">Hollow for estimates · <span class="uncertain">Amber for disputes</span></span>
+<label><input id="camera" type="checkbox" checked>Camera</label><button id="gap">Next gap</button><span id="status"></span></footer>
+</section>
+<aside class="card"><h2 id="count"></h2><div id="events"></div></aside>
+</main>
+<script>
+"use strict";
+const d=/*STUDIO_DATA*/;
+const el=id=>document.getElementById(id);
+function bytes(key,cls){return new cls(Uint8Array.from(atob(d[key]),s=>s.charCodeAt(0)).buffer)}
+const flags=bytes("flags",Uint8Array),t=bytes("time",Float64Array),xy=bytes("xy",Int16Array),
+src=bytes("source",Uint8Array),z=bytes("height",Float32Array),pose=bytes("camera",Float32Array),disputes=bytes("dispute",Uint32Array);
+const c=el("pitch").getContext("2d"),seek=el("seek"),end=t[t.length-1],fmt=v=>Math.floor(v/60)+":"+String(Math.floor(v%60)).padStart(2,"0");
+el("home").textContent=d.teams[0]; el("away").textContent=d.teams[1];
+el("teams").textContent=d.teams[0]+"   "+d.score.join(" – ")+"   "+d.teams[1];
+el("date").textContent=d.date+"    #"+d.mid; el("count").textContent=d.events.length+" events";
+seek.min=t[0]; seek.max=end;
+const opening=d.events.find(e=>e[6].length&&flags[e[0]]&1)||d.events[0];
+let play=false,at=t[opening?opening[0]:Math.max(0,flags.findIndex(v=>v&1))],last=0,active=-1,tick=0;
+function select(i){if(active===i)return;const rows=el("events").children;if(rows[active])rows[active].classList.remove("now");active=i;if(rows[i])rows[i].classList.add("now")}
+const labels={tracked:"Run in behind",won:"Possession won",lost:"Possession lost",duel:"1v1"};
+function actionLabel(kind,result){
+ const verb=labels[kind]||kind[0].toUpperCase()+kind.slice(1);
+ if(kind==="pass")return result==="success"?"Completed pass":result==="failure"?"Incomplete pass":"Pass outcome unclear";
+ if(["lost","won","block","claim","save","clearance"].includes(kind)||result==="observed")return verb;
+ if(result==="unresolved")return verb+"    Unclear";
+ if(kind==="tracked")return result==="success"?"Run tracked":"Runner got behind";
+ if(kind==="duel")return result==="success"?"1v1 won":"1v1 lost";
+ if(kind==="shot")return result==="success"?"Goal":"Shot";
+ return verb;
+}
+const present=code=>code>0&&code<7, measured=code=>code===1||code===3||code===4;
+const gaps=[];
+for(let n=0,inside=false;n<t.length;n++){
+ const missing=(flags[n]&1)&&src.subarray(n*23,n*23+23).some(v=>!present(v));
+ if(missing&&(!inside||(flags[n]&2)||t[n]-t[n-1]>.36))gaps.push(n);
+ inside=missing;
+}
+el("gap").disabled=!gaps.length;
+const personLabel=([who,duty,slot,lo,hi,values])=>{
+ const metrics=Object.entries(values).map(([key,v])=>key+" "+(key==="Net xT"&&v>0?"+":"")+v.toFixed(3));
+ return [who,duty==="actor"?"":duty,d.teams[(slot<11?0:1)^d.orientation],...metrics].filter(Boolean).join(" · ");
+};
+d.events.forEach(([a,b,clock,side,kind,result,people],i)=>{
+ const btn=document.createElement("button"),tm=document.createElement("time"),desc=document.createElement("div"),name=document.createElement("small");
+ tm.textContent=fmt(t[a]);desc.className="names";
+ if(clock!=null){const mc=document.createElement("small");mc.textContent="Match "+fmt(clock);tm.append(mc)}
+ desc.textContent=actionLabel(kind,result);
+ name.textContent=people.length?people.map(personLabel).join("\n"):(side==null?"Team evidence only":d.teams[side]);
+ desc.append(name);btn.append(tm,desc);
+ btn.onclick=()=>{at=t[a];select(i);playing(false);draw()};el("events").append(btn)
+});
+function dot(x,y,r,fill,stroke,width=.15){c.beginPath();c.arc(x,y,r,0,Math.PI*2);if(fill){c.fillStyle=fill;c.fill()}c.lineWidth=width;c.strokeStyle=stroke;c.stroke()}
+function draw(){
+ while(tick+1<t.length&&t[tick+1]<=at)tick++;
+ while(tick&&t[tick]>at)tick--;
+ if(play||active<0){let l=0,h=d.events.length;while(l<h){const m=(l+h)>>1;if(d.events[m][0]<=tick)l=m+1;else h=m}
+   const event=l?d.events[l-1]:null;select(event&&event[1]>=tick?l-1:-1)}
+ const i=tick,j=Math.min(i+1,t.length-1),blend=j>i&&(flags[i]&1)&&(flags[j]&1)&&!(flags[j]&198)&&!(flags[i]&196)&&t[j]-t[i]<.36;
+ const k=blend?Math.max(0,Math.min(1,(at-t[i])/(t[j]-t[i]))):0;
+ seek.value=at;el("clock").textContent="Recording "+fmt(Math.max(0,at))+" / "+fmt(end);
+ el("prev").disabled=i===0;el("next").disabled=i===t.length-1;
+ c.setTransform(15,0,0,15,0,0);
+ for(let stripe=0;stripe<10;stripe++){c.fillStyle=stripe%2?"#1b483f":"#1d4d43";c.fillRect(stripe*10.5,0,10.5,68)}
+ const ink="#9cc8b6";c.lineWidth=.15;c.strokeStyle=ink;c.strokeRect(.14,.14,104.72,67.72);c.strokeRect(52.5,0,0,68);
+ dot(52.5,34,9.15,null,ink);dot(52.5,34,.24,ink,ink);
+ for(let end of [0,1]){c.strokeRect(end?88.5:0,13.84,16.5,40.32);c.strokeRect(end?99.5:0,24.84,5.5,18.32);dot(end?94:11,34,.2,ink,ink)}
+ const live=!!(flags[i]&1),hasPose=n=>!!(flags[n]&16)&&pose.subarray(8*n,8*n+8).every(Number.isFinite);
+ if(live&&el("camera").checked&&hasPose(i)){
+   const smooth=k>0&&hasPose(j);
+   c.beginPath();for(let n=0;n<4;n++){let p=8*i+2*n;const mix=x=>smooth?pose[x]+k*(pose[x+8*(j-i)]-pose[x]):pose[x];c.lineTo(mix(p),mix(p+1))}
+   c.closePath();c.fillStyle="#aaddff19";c.fill();c.strokeStyle="#bce1ff99";c.lineWidth=.23;c.stroke()
+ }
+ let count=0,seen=0,contested=0,ball="";
+ const action=d.events[active];
+ for(let s=0;live&&s<23;s++){
+   const p=i*23+s,q=j*23+s,a=src[p],b=src[q];if(!present(a))continue;count++;
+   const direct=measured(a),uncertain=!!(disputes[i]&(1<<s));if(direct)seen++;if(uncertain)contested++;
+   const f=present(b)&&!((disputes[i]|disputes[j])&(1<<s))?k:0;
+   const mix=x=>(xy[p*2+x]+f*(xy[q*2+x]-xy[p*2+x]))/200,x=mix(0),y=mix(1);
+   if(uncertain)dot(x,y,1.53,null,"#efc575",.25);
+   if(s===22){
+     const air=!!(flags[i]&8)&&!uncertain,known=air&&Number.isFinite(z[i]);
+     const height=known?Math.max(0,z[i]):0;
+     ball=uncertain?"Ball disputed":known?"Flight "+height.toFixed(1)+" m":air?"Flight · height unknown":direct?"Ball measured":"Ball estimated";
+     dot(x,y,.49,"#0a1f22","#253033");dot(x,y-Math.min(2,height*.24),.56+Math.min(.5,height*.04),direct?"white":"#16352f",direct?"#111418":"white",.22);continue}
+   const team=(s<11?0:1)^d.orientation,color=team?"#ffb77d":"#84c7ff";
+   dot(x,y,.95,direct?color:"#16352f",color,.24);
+   if(!uncertain&&action&&i>=action[0]&&i<=action[1]&&action[6].some(v=>v[2]===s&&i>=v[3]&&i<v[4]))dot(x,y,1.51,null,"white",.22);
+ }
+ const part=d.split?(i>=d.split?"File 2 "+fmt(Math.max(0,at+d.firstSeconds-d.splitSeconds)):"File 1 "+fmt(at+d.firstSeconds)):"";
+ el("status").textContent=[part,...(live?[(flags[i]&196)?"Stoppage":"",seen+" measured",(count-seen)+" estimated",(23-count)+" unseen",contested?contested+" disputed":"",ball||"Ball unseen"]:["Outside active play"])].filter(Boolean).join(" · ");
+}
+function loop(ms){if(!play)return;if(last)at=Math.min(end,at+(ms-last)*.001*Number(el("speed").value));last=ms;draw();if(at>=end)playing(false);else requestAnimationFrame(loop)}
+function playing(on){if(on===play)return;play=on;last=0;el("play").textContent=on?"Pause":"Play";if(on){if(at>=end)at=t[0];requestAnimationFrame(loop)}}
+el("play").onclick=()=>playing(!play);el("camera").onchange=draw;
+function go(n){playing(false);at=t[Math.max(0,Math.min(n,t.length-1))];select(-1);draw()}
+el("prev").onclick=()=>go(tick-1);el("next").onclick=()=>go(tick+1);
+el("gap").onclick=()=>{if(gaps.length)go(gaps.find(n=>n>tick)??gaps[0])};
+seek.oninput=()=>{at=Number(seek.value);last=0;select(-1);draw()};
+if(opening)select(d.events.indexOf(opening));
+draw();
+</script>
+</html>

@@ -1,0 +1,99 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Siege Studio · Radar review</title>
+<style>
+*{box-sizing:border-box}body{margin:4vh auto;padding:0 20px;max-width:980px;color:#ecf0f3;background:#10171c;font:15px/1.5 system-ui}header,section,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}small,a{color:#93e5cf}small{letter-spacing:.16em;font-weight:650}h1{font-size:clamp(20px,3vw,30px);margin:7px 0}p,label{color:#b4c1cc}canvas{width:100%;display:block;background:#153b34;border-radius:10px;margin:12px 0}button,select{background:#22323b;color:white;border:1px solid #40505a;border-radius:7px;padding:8px 13px;font:inherit;cursor:pointer}button:hover,button:focus{border-color:#93e5cf}#play{background:#93e5cf;color:#102023;font-weight:650;width:90px}input{accent-color:#93e5cf}#seek{flex:1;min-width:120px}footer{margin-top:16px}output{font-variant-numeric:tabular-nums}#state{color:#b4c1cc}#count{margin-left:auto}b{color:#ffd47d}strong{color:#ff908e}
+</style>
+<small>SIEGE STUDIO &nbsp; / &nbsp; TRACKING LAB</small>
+<header><h1>WOLFREAL SPORTEC · PIRATE ESPORT</h1><a id="source" target="_blank" rel="noopener">Open source ↗</a></header>
+<section><button id="banner">03:30 · Compact</button><button id="blank">06:42 · Hidden</button><button id="faint">08:20 · Faint</button><button id="box">14:10 · Crowded box</button></section>
+<canvas id="pitch" width="1120" height="640" aria-label="Anonymous radar positions"></canvas>
+<section><button id="play">Play</button><output id="time"></output><input aria-label="VOD time" id="seek" type="range" min="0" step="1"><select aria-label="Playback speed" id="rate"><option value=".25">¼×</option><option value=".5">½×</option><option selected value="1">1×</option><option value="2">2×</option></select></section>
+<footer><span id="state"></span><span id="count"></span></footer>
+<footer><label style="color:#76e9ff"><input id="camera" type="checkbox" checked> Diamonds · camera estimates</label><label><input id="extra" type="checkbox" checked> Hollow markers · unlinked observations</label><label><input id="joins" type="checkbox" checked> Dashed markers · short estimates</label></footer>
+<p>Source clock · 6 samples per second. Solid markers follow short local tracks. Camera estimates belong to the triangle side and count toward its total. Neither shape identifies a club or a player. Missing markers mean insufficient evidence. No ratings are calculated here.</p>
+<script>
+const data=__REVIEW__, cuts=new Set(data.cuts), $=id=>document.getElementById(id), ctx=$('pitch').getContext('2d')
+let pos=data.initial??1008,playing=false,last=0,request=0
+const offset=data.offset??42
+if(data.local){
+ document.querySelector('h1').textContent=data.title
+ $('source').hidden=true
+ $('seek').setAttribute('aria-label','Combined half time')
+}
+$('seek').max=data.frames.length-1
+function visible(i,side){return data.frames[i][side].filter(q=>q[3]==='track'||(q[3]==='camera'?$('camera'):q[3]==='join'?$('joins'):$('extra')).checked)}
+function motion(i,side,a){
+ const here=visible(i,side)
+ if(!a||i+1>=data.frames.length||cuts.has(i+1))return here.map(p=>[...p,1])
+ const next=visible(i+1,side),pairs=new Map(),used=new Set(),out=[]
+ const distance=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])
+ for(const p of here){
+   const q=p[2]!==null&&next.find(n=>n[2]===p[2])
+   if(q&&distance(p,q)<=5){pairs.set(p,q);used.add(q)}
+ }
+ // Visual motion only. A change of measurement never extends the underlying track.
+ const left=here.filter(p=>!pairs.has(p)),right=next.filter(q=>!used.has(q))
+ function unique(p,list){
+   const near=list.map(q=>[distance(p,q),q]).sort((a,b)=>a[0]-b[0])
+   if(near.length&&near[0][0]<=4.5&&(!near[1]||near[1][0]>near[0][0]+1))return near[0][1]
+ }
+ for(const p of left){
+   const q=unique(p,right)
+   if(q&&(p[2]===null||q[2]===null)&&unique(q,left)===p){pairs.set(p,q);used.add(q)}
+ }
+ for(const p of here){
+   const q=pairs.get(p)
+   if(!q){out.push([...p,1-a]);continue}
+   out.push([p[0]+(q[0]-p[0])*a,p[1]+(q[1]-p[1])*a,...(a<.5?p:q).slice(2),1])
+ }
+ for(const q of next)if(!used.has(q))out.push([...q,a])
+ return out
+}
+function paint(){
+ const i=Math.floor(pos),a=pos-i,sec=offset+i/6,clock=n=>String(Math.floor(n)).padStart(2,'0')
+ $('time').textContent=clock(sec/60)+':'+clock(sec%60)
+ $('seek').value=i
+ if(!data.local)$('source').href='https://www.twitch.tv/videos/2955082351?t='+Math.floor(sec)+'s'
+ const status=!data.live[i]?'Outside live mask':!data.mode[i]?'Radar unresolved':data.mode[i]===3?'Perspective corrected':data.mode[i]===2?'Compact radar':'Standard radar'
+ $('state').textContent=status
+ ctx.clearRect(0,0,1120,640)
+ ctx.strokeStyle='#629085';ctx.lineWidth=2
+ ctx.strokeRect(70,55,980,530);ctx.strokeRect(70,205,130,230);ctx.strokeRect(920,205,130,230)
+ ctx.beginPath();ctx.moveTo(560,55);ctx.lineTo(560,585);ctx.stroke()
+ ctx.beginPath();ctx.arc(560,320,78,0,Math.PI*2);ctx.stroke()
+ const counts=[]
+ for(let side=0;side<2;side++){
+   counts.push(visible(i,side).length)
+   for(const [x,y,k,type,opacity] of motion(i,side,a)){
+     ctx.save();ctx.globalAlpha=opacity;ctx.translate(5*x,5*y)
+     ctx.beginPath()
+     if(type==='camera'){ctx.moveTo(0,-12);ctx.lineTo(10,0);ctx.lineTo(0,12);ctx.lineTo(-10,0);ctx.closePath()}
+     else if(side)ctx.arc(0,0,10,0,2*Math.PI)
+     else{ctx.moveTo(0,-13);ctx.lineTo(12,9);ctx.lineTo(-12,9);ctx.closePath()}
+     ctx.fillStyle=type==='camera'?'#76e9ff':side?'#ff908e':'#ffd47d';ctx.lineWidth=3
+     if(type==='track'){ctx.fill();ctx.strokeStyle='#10231e'}
+     else{ctx.strokeStyle=ctx.fillStyle;if(type==='join')ctx.setLineDash([6,4])}
+     ctx.stroke();ctx.restore()
+   }
+ }
+ $('count').innerHTML='<b>▲ '+counts[0]+' / 11</b> &nbsp; <strong>● '+counts[1]+' / 11</strong>'
+ if(!counts[0]&&!counts[1]){ctx.fillStyle='#10231e';ctx.fillRect(320,282,480,76);ctx.fillStyle='white';ctx.font='24px system-ui';ctx.textAlign='center';ctx.fillText(data.live[i]&&data.mode[i]?'No supported tracks':status,560,328)}
+}
+function pause(){cancelAnimationFrame(request);playing=false;$('play').textContent='Play'}
+function jump(i){pause();pos=i;paint()}
+function tick(now){if(!playing)return;pos=Math.min(+ $('seek').max,pos+6*(now-last)/1000*Number($('rate').value));last=now;paint();if(pos>=+$('seek').max)pause();else request=requestAnimationFrame(tick)}
+$('play').onclick=()=>{if(playing)return pause();if(pos>=+$('seek').max)pos=0;playing=true;last=performance.now();$('play').textContent='Pause';request=requestAnimationFrame(tick)}
+$('seek').oninput=e=>jump(Number(e.target.value))
+if(data.local){
+ const bar=$('banner').parentElement
+ bar.replaceChildren()
+ for(const [sample,label] of data.bookmarks){
+   const b=document.createElement('button')
+   b.textContent=label;b.onclick=()=>jump(sample);bar.append(b)
+ }
+}else{
+ for(const [id,t] of Object.entries({banner:210,blank:402,faint:500,box:850}))$(id).onclick=()=>jump((t-offset)*6)
+}
+$('camera').onchange=$('extra').onchange=$('joins').onchange=paint
+paint()
+</script></html>

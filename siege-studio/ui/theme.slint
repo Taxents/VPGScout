@@ -1,0 +1,64 @@
+// The same hierarchy is used on every screen. Blue denotes selection,
+// mint denotes a positive finding and amber is reserved for grades or warnings.
+export global T {
+    out property <color> bg: #101114;
+    out property <color> surface: #1B1C20;
+    out property <color> toolbar: #1F2025;
+    out property <color> elevated: #282A30;
+    out property <color> hover: #31343B;
+    out property <color> active: #3B3E46;
+    out property <color> border: #34363D;
+    out property <color> border-strong: #4B4E57;
+    out property <color> text: #F5F5F7;
+    out property <color> text-sec: #C0C2CC;
+    out property <color> text-muted: #9B9FAC;
+    out property <color> accent: #82BEFF;
+    out property <color> accent-dim: #213E5D;
+    out property <color> action: #1266CE;
+    out property <color> action-hover: #1873E2;
+    out property <color> action-down: #1255A8;
+    out property <color> selected: #32619A;
+    out property <color> blue: T.accent;
+    out property <color> good: #60DA9C;
+    out property <color> good-dim: #1A352E;
+    out property <color> good-solid: #397B69;
+    out property <color> gold: #FFC261;
+    out property <color> gold-dim: #392D1D;
+    out property <color> red: #FF8984;
+    out property <color> red-dim: #45272B;
+    out property <color> scrim: #050608A8;
+    out property <length> r-sm: 6px;
+    out property <length> r-md: 8px;
+    out property <length> r-panel: 13px;
+    out property <length> r-sheet: 18px;
+    out property <length> gap: 8px;
+    out property <length> inset: 12px;
+}
+
+export component FlatBtn inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    in property <bool> accent: false;
+    in property <bool> small: false;
+    callback clicked;
+    height: root.small ? 27px : 31px;
+    border-radius: T.r-md;
+    background: root.accent
+        ? (ta.pressed ? T.action-down : ta.has-hover ? T.action-hover : T.action)
+        : ta.pressed ? T.active : root.active ? T.accent-dim : ta.has-hover ? T.hover : T.elevated;
+    border-width: 1px;
+    border-color: root.accent ? transparent : root.active ? T.selected : ta.has-hover ? T.border-strong : T.border;
+    HorizontalLayout {
+        padding-left: root.small ? 9px : 12px;
+        padding-right: root.small ? 9px : 12px;
+        alignment: center;
+        Text {
+            text: root.label;
+            color: root.accent ? white : root.active ? T.accent : T.text;
+            font-size: root.small ? 12px : 12.5px;
+            font-weight: root.accent ? 650 : 550;
+            vertical-alignment: center;
+        }
+    }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}

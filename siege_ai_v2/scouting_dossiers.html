@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Siege Studio · Recruitment and opposition</title>
+<style>__STYLE__</style>
+<body>
+<header><b>SIEGE　/　STUDIO</b><small id="stamp"></small></header>
+<div class="bar">
+ <h1>Scouting directory</h1>
+ <div class="tools">
+  <select id="list" aria-label="Shortlist"></select>
+  <button id="open">Compare shortlist</button>
+  <button id="save">Export</button>
+  <button id="import">Import</button>
+  <input id="load" type="file" accept=".json,application/json" hidden>
+ </div>
+</div>
+<div id="message" role="status"></div>
+<main>
+ <section id="browse">
+  <div class="bar"><h2>Search</h2><button id="reset">Clear filters</button></div>
+  <input id="search" type="search" aria-label="Player, club or VPG ID" placeholder="Player, club or VPG ID">
+  <div id="types" role="group" aria-label="Subject">
+   <button id="all" aria-pressed="true">All</button><button id="people" aria-pressed="false">Players</button><button id="clubs" aria-pressed="false">Teams</button>
+  </div>
+  <div class="row"><select id="roleFilter" aria-label="Registered position"><option value="">All roles</option></select>
+   <select id="minimum" aria-label="Minimum reports">
+    <option value="0">Any sample</option><option value="3">3+ reports</option><option value="5">5+ reports</option><option value="10">10+ reports</option>
+   </select></div>
+  <div class="row"><select id="video" aria-label="Video coverage"><option value="">All footage</option><option value="report">With VOD</option><option value="moments">With moments</option><option value="repeat">Seen in 2+ games</option><option value="contact">Cue at action</option><option value="text">Text at action</option><option value="outcome">Outcome in 2+ games</option><option value="position">Off-ball positions</option></select>
+   <select id="response" aria-label="Tactical evidence required" hidden>
+    <option value="measured">Measured</option><option value="observed">Example seen</option><option value="repeated">Seen in 2+ games</option>
+    <option value="different">Different outcome</option><option value="unclear">Unmeasured</option>
+   </select>
+   <select id="sort" aria-label="Sort results"></select></div>
+  <select id="pattern" aria-label="Tactical observation"><option value="">All types of play</option></select>
+  <small id="questionHint" hidden></small>
+  <div id="fieldCoverage" hidden>
+   <select id="band" aria-label="Same-role percentile">
+    <option value="">All reported values</option><option value="rank">Comparable samples</option>
+    <option value="upper">P75 and above</option><option value="lower">P25 and below</option>
+    <option value="keep-upper">Stays in top quarter</option><option value="keep-lower">Stays in bottom quarter</option>
+   </select>
+   <small id="fieldRule"></small>
+  </div>
+  <div class="bar">
+   <strong id="info" role="status"></strong>
+   <button id="second" title="Compare first match to the selected profile">Compare first</button>
+  </div>
+  <div id="matches" aria-label="Search results"></div>
+ </section>
+ <div>
+  <div id="compareNote" role="status"></div>
+  <div id="commonContext" hidden></div>
+  <div id="sharedVideo" hidden></div>
+  <div id="compare"><article id="left"></article><article id="right" hidden></article></div>
+ </div>
+</main>
+<details id="guide"><summary>Coverage and reporting rules</summary>
+ <p id="method"></p><p id="limitations"></p>
+ <p>These are reported counts per appearance. They do not measure pass completion, defending quality, time played or suitability for a role. A player’s VPG ID follows changes of name. A lobby position describes the setup at that time. Footage may show a different role.</p>
+ <p>Peer means weight each report equally. Percentiles use one mean per player, with at least five valid reports for that field and at least ten other players in that role. Constant peer groups are withheld. A high volume is a description, never an automatic recommendation.</p>
+ <p>“Stays” tests the same player after removing each of their matches in turn, holding the comparison group fixed. At least five reports must remain. These bands describe the recorded sample. They cannot establish future performance.</p>
+ <p>The role index uses the VPG grade difference from all other graded appearances in the same position. It starts at 60 and adds 35 times that difference, weighted by games divided by games plus eight. Its range is 15–99. It requires 20 other graded appearances. Video observations have no effect on the index.</p>
+ <p>Each video link opens the exact report used for this snapshot. Candidate names can be wrong, especially after collisions or when a shirt shows only a nickname. Check the original video before assigning responsibility. No candidate updates a grade.</p>
+ <p>Choose a registered role, then a question under “Role situations”. The evidence selector lets you look for examples in two games, different responses or missing footage. Video-first sorting favours coverage across matches. A larger video sample is not a higher ability rating.</p>
+ <p>Shortlist notes live in this browser on this device. Export a copy before moving or clearing the browser. Import adds missing entries and preserves existing notes.</p>
+</details>
+<details><summary>Formation forecast audit</summary><p id="audit"></p><div id="results"></div></details>
+<script>
+const data=__DATA__, $=id=>document.getElementById(id)
+__SCRIPT__
+</script>
+</body></html>

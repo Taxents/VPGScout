@@ -1,0 +1,14 @@
+{
+  "val_loss": 0.0875,
+  "best_threshold": 0.45,
+  "spotting_precision_tol2": 0.3667,
+  "spotting_recall_tol2": 0.7102,
+  "spotting_f1_tol2": 0.4837,
+  "train_windows": 2784,
+  "val_windows": 633,
+  "train_matches": 21,
+  "val_matches": 5,
+  "device": "cuda",
+  "gpu_arch": "sm89",
+  "elapsed_s": 7.89
+}

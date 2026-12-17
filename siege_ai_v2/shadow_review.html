@@ -1,0 +1,228 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Siege Studio · Reconstruction review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10171e;color:#edf3f7;font:15px/1.5 "Segoe UI",sans-serif}main{max-width:1280px;margin:auto;padding:3vw}header,.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:24px}h1{font-size:clamp(23px,3vw,34px);font-weight:550;letter-spacing:-1px;margin:3px 0}small,a{color:#70e1c4}small{font-size:12px;letter-spacing:1.6px;font-weight:600}section{display:grid;grid-template-columns: minmax(0,2.4fr) minmax(295px,1fr);gap:22px}canvas{width:100%;display:block;border-radius:8px}aside{background:#1b2630;border-radius:10px;padding:20px;min-width:0}button,select{font:inherit;background:#263743;color:inherit;padding:8px 11px;border:1px solid #415260;border-radius:6px;cursor:pointer}select{width:100%;margin:7px 0 15px}button:hover{background:#385363}input{accent-color:#70e1c4}input[type=range]{width:100%;margin:16px 0}p,label{color:#becdd7}#play{background:#70e1c4;color:#10171e;min-width:80px}#status{font-variant-numeric:tabular-nums}hr{border:0;border-top:1px solid #344550;margin:20px 0}#details{line-height:1.8}b{color:#fff}#warning{color:#ffcb77}@media(max-width:850px){section{grid-template-columns:1fr}}
+@media(min-width:851px){section>div:first-child{position:sticky;top:16px;align-self:start}aside{max-height:calc(100vh - 120px);overflow:auto}}
+</style>
+<main><header><div><small>SIEGE STUDIO　 /　 ENGINEERING REVIEW</small><h1>Atlântico CF vs Siege</h1></div><div>Fixture 1658021　 ·　 6 Hz　 ·　 <a id="source" target="_blank" rel="noopener">Open source ↗</a></div></header>
+<section><div><canvas width="1120" height="680" id="pitch"></canvas>
+<input type="range" min="0" value="0" id="seek" aria-label="Sample">
+<div class="bar"><button id="prev" aria-label="Previous sample">−1</button><button id="play">Play</button><button id="next" aria-label="Next sample">+1</button><span id="status"></span></div>
+<p class="bar"><span style="color:#76e8cd">● Siege</span><span style="color:#ff948b">● Opponent</span>● Ball　 ○ Estimate
+<label><input id="show" type="checkbox" checked> <span id="warning">◇ Unverified candidates</span></label></p>
+<p>Solid markers come from the original tracking export. Rings show replay estimates. Diamonds show repeated detector peaks only. The labels identify radar slots. No player receives credit here.</p>
+</div><aside><small>PASSAGE</small>
+<select id="mode" aria-label="Review type"><option>Player gaps</option><option>Changes of control</option><option>Disputed anchors</option></select>
+<label><input id="raw" type="checkbox"> Source markers only</label>　<a hidden id="peer" target="_blank" rel="noopener">Other view ↗</a>
+<div hidden id="refLabel"><label><input id="hideRefs" type="checkbox"> Hide unknown positions</label></div>
+<select id="role" aria-label="Role"></select><select id="passage" aria-label="Passage"></select>
+<div class="bar"><button id="back">Previous</button><button id="forward">Next passage</button></div>
+<hr><small>AT THIS SAMPLE</small><p id="details"></p><hr><small>REVIEW NOTES</small><p id="note"></p>
+</aside></section></main>
+<script>
+const data=__DATA__, $=id=>document.getElementById(id), ctx=$('pitch').getContext('2d')
+let list=[], timer=null, t=0
+const time=s=>new Date(s*1000).toISOString().slice(11,19)
+const pos=(x,y)=>[38+(x-14)*1044/194,38+(y-11)*604/106]
+function sample(t){
+ const i=Math.floor(t),u=t-i,a=data.frames[i],b=data.frames[i+1]
+ if(!u||!b||!a.live||!b.live)return a
+ const flight=a.flight3d?.samples
+ if(b.cut&&!flight&&!b.reset_link)return a
+ const mix=(p,q,k,max)=>{
+  if(!q||Math.hypot((q[k]-p[k])*105/194,(q[k+1]-p[k+1])*68/106)>max)return p
+  const v=p.slice()
+  if(data.motion_guides&&q[k+2]===7)v[k+2]=7
+  for(let j=k;j<=k+1;j++)v[j]+=(q[j]-p[j])*u
+  return v
+ }
+ const side=k=>a[k].map((p,j)=>{
+  const next=b[k][j]
+  if(data.continuous&&a[k].length===11&&b[k].length===11&&(data.persistent_slots||p[3]>=5||next[3]>=5))
+   return (!data.motion_guides&&(p[3]===7||next[3]===7))?p:mix(p,next,1,3.1)
+  return mix(p,b[k].find(q=>p[0]===q[0]&&(data.pitch_first||p[3]===q[3])&&p[4]===q[4]),1,3.1)
+ })
+ const ball=a.ball&&b.ball&&(data.motion_guides||(a.ball[2]!==7&&b.ball[2]!==7))&&!a.stop&&!b.stop&&(data.pitch_first||a.ball[2]===b.ball[2])?mix(a.ball,b.ball,0,7.4):a.ball
+ const f=b.cut?{...a}:{...a,team:side('team'),other:side('other'),ball}
+ if(a.throw_pixel&&b.throw_pixel&&!b.cut)f.throw_pixel=a.throw_pixel.map((v,j)=>v+(b.throw_pixel[j]-v)*u)
+ else if(a.throw_pixel)delete f.throw_pixel
+ if(flight&&b.flight3d&&a.ball&&b.ball&&!a.stop&&!b.stop){
+  const k=Math.min(4,Math.floor(u*5)),v=u*5-k
+  const l=k?flight[k-1]:[a.ball[0],a.ball[1],a.flight3d.z]
+  const r=k===4?[b.ball[0],b.ball[1],b.flight3d.z]:flight[k]
+  const [x,y,z]=l.map((n,j)=>n+(r[j]-n)*v)
+  f.ball=[x,y,6]
+  f.flight3d={...a.flight3d,z}
+ }
+ if(b.cut){
+  if(b.reset_link){
+   for(const side of ['team','other'])f[side]=a[side].map((p,j)=>{
+    const k=b.reset_link[side][j]
+    if(k<0)return p
+    const v=mix(p,b[side][k],1,3)
+    if(v!==p)v[3]=6
+    return v
+   })
+   if(b.reset_link.ball&&!flight&&ball!==a.ball)f.ball=[ball[0],ball[1],6]
+  }
+  return f
+ }
+ if(!flight&&a.flight3d&&b.flight3d&&!a.stop&&!b.stop)
+  f.flight3d={...a.flight3d,z:a.flight3d.z+(b.flight3d.z-a.flight3d.z)*u}
+ for(const [j,row] of a.motion30||[]){
+  if(j===22&&f.ball===a.ball)f.ball=a.ball.slice()
+  const at=(g)=>j===22?g.ball:(j<11?g.team:g.other)[j%11]
+  const offset=j===22?0:1, k=Math.min(4,Math.floor(u*5)),v=u*5-k
+  const p=at(f)
+  if(j===22&&a.contact_motion!=null)p[2]=6
+  for(let n=0;n<2;n++){
+   const l=k===0?at(a)[n+offset]:row[k-1][n],r=k===4?at(b)[n+offset]:row[k][n]
+   p[n+offset]=l+(r-l)*v
+  }
+ }
+ return f
+}
+function draw(n){
+ t=Math.max(0,Math.min(data.frames.length-1,n));$('seek').value=t
+ let f=sample(t)
+ if($('raw').checked){
+  const src=data.frames[Math.floor(t)],real=s=>[1,3,4].includes(s)
+  f={...f,team:src.team.filter(p=>real(p[3])),other:src.other.filter(p=>real(p[3])),ball:real(src.ball?.[2])?src.ball:null,candidates:[]}
+ }else if($('hideRefs').checked){
+  f={...f,team:f.team.filter(p=>p[3]!==7),other:f.other.filter(p=>p[3]!==7),ball:f.ball?.[2]===7?null:f.ball}
+ }
+ const g=list[$('passage').selectedIndex], c=ctx
+ const sec=data.start+t/data.fps
+ const period=data.periods?.find(p=>sec>=p.start&&sec<p.end)
+ $('peer').hidden=!period
+ if(period)$('peer').href='https://www.twitch.tv/videos/'+data.peer_vod+'?t='+Math.floor(sec+period.delta-3)+'s'
+ $('source').href='https://www.twitch.tv/videos/'+data.vod+'?t='+Math.floor(sec-3)+'s'
+ $('status').textContent=time(sec)+'　·　Sample '+t+(f.live?'':'　·　Outside live play')
+ c.fillStyle='#153f38';c.fillRect(0,0,1120,680)
+ c.strokeStyle='#659286';c.lineWidth=2;c.strokeRect(38,38,1044,604)
+ c.beginPath();c.moveTo(560,38);c.lineTo(560,642);c.stroke()
+ c.beginPath();c.arc(560,340,86,0,7);c.stroke()
+ for(const x of [38,1082]){let s=x===38?1:-1;c.strokeRect(x,157,164*s,366);c.strokeRect(x,256,55*s,168)}
+ function dot(x,y,color,label,estimate,diamond=false,camera=false,state=0){
+  c.save();c.translate(...pos(x,y));c.fillStyle=color;c.strokeStyle=color;c.lineWidth=3
+  if(state===7){c.globalAlpha=.55;label='?'}
+  if(state===6)c.setLineDash([5,4])
+  c.beginPath()
+  if(diamond){c.rotate(Math.PI/4);c.rect(-12,-12,24,24);c.rotate(-Math.PI/4)}
+  else c.arc(0,0,label?17:10,0,7)
+  if(estimate||diamond){c.fillStyle='#12312e';c.fill();c.stroke()}else c.fill()
+  if(camera){c.strokeStyle='#ffce58';c.lineWidth=2.5;c.stroke()}
+  if(state===3){c.strokeStyle='#b899ff';c.lineWidth=4;c.stroke()}
+  c.fillStyle=estimate||diamond?color:'#10171e';c.font='bold 14px Segoe UI';c.textAlign='center';c.fillText(label,0,5);c.restore()
+ }
+ for(const [id,x,y,s] of f.other)dot(x,y,'#ff948b','',s===2||s>=5,false,s===4,s)
+ for(const [k,x,y,s] of f.team)dot(x,y,'#76e8cd',data.roles[k]||'',s===2||s>=5,false,s===4,s)
+ if($('show').checked)for(const [k,x,y] of f.candidates||[])dot(x,y,'#ffcb77',data.roles[k],false,true)
+ if(f.ball){
+  const [x,y,s]=f.ball
+  c.save();c.translate(...pos(x,y))
+  c.beginPath()
+  for(let i=0;i<4;i++){const a=i*Math.PI/2;c.moveTo(24*Math.cos(a-.43),24*Math.sin(a-.43));c.arc(0,0,24,a-.43,a+.43)}
+  c.strokeStyle='#0a1c24';c.lineWidth=7;c.stroke()
+  c.strokeStyle=s===7?'#c3d4d4':'#fff';c.lineWidth=3.5;c.stroke();c.restore()
+  dot(x,y,'white','',s===2||s>=5,false,s===4,s)
+ }
+ const missing=Object.entries(data.roles).filter(([k])=>!f.team.some(p=>p[0]==k)).map(e=>e[1])
+ $('details').textContent=f.live?'Siege '+f.team.length+'/11 · Opponents '+f.other.length+'/11 · Ball '+(!f.ball?'unknown':f.ball[2]===1?'raw':'estimated')+'. Missing Siege roles — '+(missing.join(', ')||'none')+'.':'Outside live play. No continuity assumed.'
+ $('note').textContent=g.role?g.role+' · '+g.category+' · Samples '+g.first+'–'+g.last+'. Repeated colour candidates at '+g.repeated+' of '+(g.last-g.first+1)+' missing samples. These may belong to another player.':g.previous_team+' to '+g.team+' · '+g.first+'–'+g.last+'. '+(g.second_contact?'Second contact at '+g.second_contact+'. ':'')+(g.context||'')+' · '+g.status+'. '+(g.reason||'')+'. No automatic credit for winning or losing the ball.'
+ if(f.warnings)$('details').textContent+=' · '+f.warnings.join(' · ')
+ if(g.source==='conflict')$('note').textContent='The saved observation conflicts with a sustained run of colour peaks. Both use the same video. Identity unresolved.'
+ if(data.anonymous){
+  $('details').textContent='Side 1 · '+f.team.length+'/11　 Side 2 · '+f.other.length+'/11　 Ball '+(f.ball?'candidate':'unknown')+' · '+[...f.team,...f.other].filter(p=>p[4]===-1).length+' single observations without a track'
+  $('note').textContent='Purple markers come from the aligned opposing broadcast. No player or contact is identified.'
+ }
+ if(data.pitch_first){
+  const pts=[...f.team,...f.other]
+  const names=['unknown','radar','interpolated',data.dual?'other broadcast':'opposing radar','pitch camera','extended interpolation','forecast','reference only']
+  $('details').textContent=f.live?f.team.length+' + '+f.other.length+' players · Ball '+names[f.ball?.[2]||0]+'. '+[4,1,3,2,5,6,7].filter(k=>pts.some(p=>p[3]===k)).map(k=>pts.filter(p=>p[3]===k).length+' '+names[k]).join(' · '):'Outside live play'
+  if(data.continuous && f.live){
+   if(f.other_view){
+    const readings=['team','other'].flatMap(k=>Object.values(f.other_view[k]||{}))
+    const cams=readings.filter(v=>v[0]===4).length
+    const overrides=readings.filter(v=>v[1]!==null).length
+    $('details').textContent+=' · Second view supplied '+cams+' camera and '+(readings.length-cams)+' radar player readings. '+overrides+' won a direct comparison.'
+    if(f.other_view.ball)$('details').textContent+=' Ball from second '+names[f.other_view.ball]+'.'
+   }
+   if(f.air_projection&&f.ball&&!$('raw').checked)$('details').textContent+=' · Possible flight. Ground-camera projection excluded.'
+   if(!$('raw').checked){
+    if(f.goal_region)$('details').textContent+=' · Goal area estimated from the shot and score change. Exact ball position unknown.'
+    if(f.paired_ground)$('details').textContent+=' · Ball path estimated from both cameras. Height unresolved.'
+    if(f.flight3d)$('details').textContent+=' · Estimated ball height '+f.flight3d.z.toFixed(1)+' m (camera model).'
+    if(f.reconstruction)$('details').textContent+=' · Reconstructed '+Object.keys(f.reconstruction).length+' positions. Display only.'
+    if(f.landing_cue)$('details').textContent+=' · Landing marker confirmed by later ball position.'
+    if(f.cross_flight)$('details').textContent+=' · Flight corrected using the landing marker.'
+    if(f.keeper_release)$('details').textContent+=' · Estimated keeper hold and release.'
+    if(f.clearance)$('details').textContent+=' · Estimated clearance from rising ball detections.'
+    if(f.kick_view)$('details').textContent+=' · Corner camera. Estimated restart position.'
+   }
+   const refs=['team','other'].flatMap(k=>f[k].filter(p=>p[3]===7).map(p=>f.supports[k][p[0]]?.[0]??Math.ceil(t)))
+   if(f.ball?.[2]===7)refs.push(f.supports.ball?.[0]??Math.ceil(t))
+   if(refs.length){
+    const age=Math.max(...refs.map(i=>Math.abs(i-t)))/data.fps
+    $('details').textContent+=' · ? marks unknown positions. Reference readings are up to '+age.toFixed(1)+' s away.'
+   }
+  }
+  if(g.role)$('note').textContent=g.role+' · Samples '+g.first+'–'+g.last+'. No reliable slot binding. An anonymous body may still be visible.'
+  if(data.anonymous)$('note').textContent='Camera and radar positions remain anonymous. No player receives credit.'
+ }
+ for(const [label,at,value] of g.rows||[]){
+  const p=document.createElement('p'), jump=document.createElement('button')
+  jump.textContent=label+' · '+at
+  jump.onclick=()=>{pause();draw(at)}
+  p.append(jump,document.createElement('br'),document.createTextNode(value))
+  $('note').append(p)
+ }
+ for(const a of g.approaches||[]){
+  const p=document.createElement('p')
+  p.textContent='Track '+a.track_id+' · '+a.kind+'. '+a.collection.kind+' · '+a.collection.distance_m+' m.'
+  $('note').append(p)
+ }
+}
+function pause(){clearInterval(timer);timer=null;$('play').textContent='Play'}
+function jump(){pause();draw(list[$('passage').selectedIndex].first-(data.pitch_first?0:6))}
+function update(){
+ const events=$('mode').selectedIndex!==0
+ $('role').hidden=events
+ list=$('mode').selectedIndex===2?data.issues:events?data.episodes:data.queue.filter(g=>g.role===$('role').value)
+ $('passage').replaceChildren(...list.map(g=>new Option(time(data.start+g.first/6)+' · '+(g.role?g.category:g.source==='conflict'?g.reason:g.source+' · '+g.last))))
+ $('passage').selectedIndex=Math.max(0,list.findIndex(g=>events?g.first===3889&&g.last===3899:g.repeated>0))
+ jump()
+}
+$('role').append(...Object.values(data.roles).map(r=>new Option(r,r)));$('role').value='RCB'
+$('seek').max=data.frames.length-1;$('seek').oninput=e=>{pause();draw(+e.target.value)}
+$('mode').onchange=$('role').onchange=update;$('passage').onchange=jump
+$('show').onchange=()=>draw(t)
+$('raw').onchange=()=>draw(t)
+$('hideRefs').onchange=()=>draw(t)
+$('refLabel').hidden=!data.continuous
+$('mode').options[2].disabled=!data.issues?.length
+if(!data.queue?.length||!Object.values(data.roles).includes('RCB'))$('mode').selectedIndex=1
+if(!data.queue?.length)$('mode').options[0].disabled=true
+for(const [id,d] of [['prev',-1],['next',1]])$(id).onclick=()=>{pause();draw(t+d)}
+for(const [id,d] of [['back',-1],['forward',1]])$(id).onclick=()=>{$('passage').selectedIndex=($('passage').selectedIndex+d+list.length)%list.length;jump()}
+$('play').onclick=()=>{if(timer)return pause();$('play').textContent='Pause';const rate=data.state_hz===30?5:4;timer=setInterval(()=>{if(t>=data.frames.length-1)return pause();draw((Math.round(t*rate)+1)/rate)},1000/(rate*data.fps))}
+if(data.title){
+ document.title=document.querySelector('h1').textContent=data.title
+ $('source').parentNode.firstChild.textContent='Fixture '+data.id+' · '+data.fps+' Hz · '
+}
+if(data.anonymous){
+ $('mode').selectedIndex=1;$('mode').options[1].text='Peer sightings';$('mode').options[0].disabled=true
+ $('show').parentElement.hidden=true
+ document.querySelectorAll('p.bar span')[0].textContent='● Side 1'
+ document.querySelectorAll('p.bar span')[1].textContent='● Side 2'
+ document.querySelector('p.bar').nextElementSibling.textContent='Purple markers are separate anonymous observations from the opposing broadcast. White shows a possible ball.'
+}
+if(data.pitch_first){
+ $('mode').selectedIndex=1
+ $('show').parentElement.hidden=true
+ if(data.anonymous)$('mode').options[1].text='Continuous passages'
+ document.querySelector('p.bar').nextElementSibling.textContent='Gold edge = camera · Solid = radar · Purple edge = opposing feed · Ring = interpolation · Dashed = forecast · ? = unknown, visual guide only. Anonymous markers carry no identity.'
+ if(data.dual?.trusted_ticks)document.querySelector('h1').textContent+=' · Two views'
+}
+update()
+</script>

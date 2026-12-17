@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Siege Studio · Broadcast comparison</title>
+<style>
+*{box-sizing:border-box}body{background:#0b111c;color:#ecf0f7;font:15px/1.5 "Segoe UI",sans-serif;margin:0}main{max-width:1120px;margin:auto;padding:28px 4%}
+small,p{color:#a7b6cb}nav,header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+b,a{color:#70e1b5}header b{letter-spacing:1.6px;font-size:12px}h1{font-size:26px;margin:12px 0 2px}
+section{background:#121b2a;border:1px solid #293447;padding:16px;border-radius:10px;margin:18px 0}
+canvas{display:block;width:100%;margin:16px 0;border-radius:8px}button,select{cursor:pointer;background:#1b293d;color:#eef3f6;border:1px solid #36465e;padding:7px 10px;font:inherit;border-radius:6px}
+button:hover{background:#173932;border-color:#51cea7}input{width:100%;accent-color:#70e1b5}span{font-variant-numeric:tabular-nums}strong{color:#ffce31}
+</style>
+<main><header><b>SIEGE STUDIO · BROADCAST COMPARISON</b><small>Review only · 6 samples per second</small></header>
+<h1 id="fixture"></h1>
+<p>Inspect the same movement from both broadcasts. Only matched radar peaks appear here. Missing points mean the views did not agree clearly enough to show a pair.</p>
+<section><nav><select aria-label="Passage" id="passage"></select><button id="prev">Previous sample</button><button id="next">Next sample</button><button id="gold">Next ball sequence</button></nav>
+<label id="mode" hidden><input style="width:auto" type="checkbox" id="shapes" checked> Compare marker shapes across feeds · experimental</label>
+<canvas id="field" width="1000" height="580" aria-label="Paired radar readings in the first broadcast orientation"></canvas>
+<footer><span><b id="a"></b> &nbsp; <span id="b" style="color:#9abfff"></span> &nbsp; <strong>+ Ball candidate</strong></span><span id="counts"></span></footer>
+<input aria-label="Sample" id="seek" type="range" min="0" value="0">
+<footer><a id="left" target="_blank" rel="noopener"></a><a id="right" target="_blank" rel="noopener"></a></footer>
+</section>
+<nav><span id="comparison"></span><span id="offset"></span></nav>
+<p>The comparison counts unique nearby peaks with the broadcasts synchronized and again with the second view shifted by 1.5 seconds. Shape comparison checks both directions of the time shift and keeps the larger count per marker class. The points and rings distinguish feeds, not player identities. These are marker observations. They cannot establish a player’s identity or who touched the ball.</p>
+<section id="lineups" hidden><nav><b>Pre-match lineups</b><small>Repeated exact readings only</small></nav>
+<p>A name here identifies a lobby slot. No marker or touch is assigned from this list.</p>
+<div id="roles" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px"></div></section>
+</main>
+<script>
+const data=__PAIR_DATA__
+const el=id=>document.getElementById(id), ctx=el('field').getContext('2d')
+const rev=data.revision,clubs=[rev.home_team,rev.away_team],names=data.views.map(v=>clubs[v.side])
+el('fixture').textContent=clubs[0]+'  '+rev.home_score+' – '+rev.away_score+'  '+clubs[1]
+el('shapes').onchange=()=>draw(...pos())
+const stamp=t=>[Math.floor(t/3600),Math.floor(t/60)%60,Math.floor(t%60)].map(n=>('0'+n).slice(-2)).join(':')
+if(data.lobbies){
+ el('lineups').hidden=false
+ data.lobbies.forEach((card,j)=>{
+   const list=document.createElement('div')
+   const source=(t,text)=>{const a=document.createElement('a');a.textContent=text;a.target='_blank';a.rel='noopener'
+     a.href='https://www.twitch.tv/videos/'+data.views[j].vod+'?t='+Math.floor(t)+'s';return a}
+   list.append(source(card.at,names[j]+' · Lobby ↗'))
+   for(const p of card.slots){
+     const row=document.createElement('nav');row.style.cssText='padding:5px 0;border-bottom:1px solid #293447'
+     const value=document.createElement('span');value.textContent=p.role+' · '+(p.name||'Unresolved');row.append(value)
+     if(p.times.length)row.append(source(p.times[0],p.times.length+' reads ↗'))
+     list.append(row)
+   }
+   el('roles').append(list)
+ })
+}
+const starts=data.windows.flatMap((w,j)=>w.ball.map(run=>[j,run[0][0]]))
+data.windows.forEach((w,j)=>el('passage').add(new Option((w.start<=data.periods[0].end?'First':'Second')+' half · '+stamp(w.start),j)))
+function dot(x,y,c,ring,ball){
+ const u=30+(x-14)*940/194,v=30+(y-11)*520/106
+ ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=ball?3:2;ctx.beginPath()
+ if(ball){ctx.moveTo(u-10,v);ctx.lineTo(u+10,v);ctx.moveTo(u,v-10);ctx.lineTo(u,v+10);ctx.stroke()}
+ else{ctx.arc(u,v,ring?10:5,0,Math.PI*2);ring?ctx.stroke():ctx.fill()}
+}
+function draw(j,i){
+ const w=data.windows[j]
+ i=Math.max(0,Math.min(w.matches.length-1,i))
+ el('seek').max=w.matches.length-1;el('seek').value=i;el('passage').value=j
+ ctx.fillStyle='#102824';ctx.fillRect(0,0,1000,580);ctx.strokeStyle='#48706b';ctx.lineWidth=2
+ ctx.strokeRect(30,30,940,520);ctx.strokeRect(30,135,148,310);ctx.strokeRect(822,135,148,310)
+ ctx.beginPath();ctx.moveTo(500,30);ctx.lineTo(500,550);ctx.stroke()
+ ctx.beginPath();ctx.arc(500,290,74,0,Math.PI*2);ctx.stroke()
+ el('mode').hidden=!w.shapes
+ const shape=w.shapes&&el('shapes').checked
+ const pairs=shape?w.shapes.rows[i].flat():w.matches[i]
+ el('a').textContent='● '+names[0]+' feed'
+ el('b').textContent='○ '+names[1]+' feed'
+ for(const [x,y,a,b] of pairs){dot(x,y,'#70e1b5');dot(a,b,'#9abfff',true)}
+ const ball=w.ball.flat().find(p=>p[0]===i)
+ if(ball){dot(ball[1],ball[2],'#ffce31',false,true);dot(ball[3],ball[4],'#ffce31',true)}
+ el('counts').textContent=pairs.length+(shape?' shape pairs · ':' peak pairs · ')+(ball?'Ball candidate':'Ball unresolved')
+ for(const [id,t,k,name] of [['left',w.start,0,names[0]],['right',w.alternate,1,names[1]]]){
+ const s=t+i/data.fps
+ el(id).href='https://www.twitch.tv/videos/'+data.views[k].vod+'?t='+Math.floor(s)+'s'
+ el(id).textContent=name+' · '+stamp(s)+'.'+String(Math.floor(100*(s%1))).padStart(2,'0')+' ↗'
+ }
+ el('comparison').textContent=w.paired+' aligned matches · '+w.mistimed+' mistimed matches'
+ if(shape){
+  const sum=k=>w.shapes.controls.reduce((v,row)=>v+row[k],0)
+  el('comparison').textContent=sum('aligned')+' aligned · '+sum('delayed')+' time-shifted · '+sum('wrong_side')+' opposite shape'
+ }
+ el('offset').textContent='Source offset '+(w.alternate>=w.start?'+':'')+(w.alternate-w.start).toFixed(2)+' s'
+}
+const pos=()=>[+el('passage').value,+el('seek').value]
+el('passage').onchange=()=>{const j=pos()[0];draw(j,data.windows[j].ball[0]?.[0][0]??0)}
+el('seek').oninput=()=>draw(...pos())
+for(const [id,d] of [['prev',-1],['next',1]])el(id).onclick=()=>{const [j,i]=pos();draw(j,i+d)}
+el('gold').disabled=!starts.length
+el('gold').onclick=()=>{const [j,i]=pos();draw(...(starts.find(([k,t])=>k>j||k===j&&t>i)||starts[0]))}
+draw(...(starts[0]||[0,0]))
+</script></html>

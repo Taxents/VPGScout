@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'">
+<title>Siege Studio · Independent review</title>
+<style>
+:root{color-scheme:dark;--base:#10141a;--panel:#19202a;--line:#354150;--sub:#aebccd;--mint:#72d6bd}
+*{box-sizing:border-box}body{margin:0 auto;padding:24px;max-width:1450px;background:var(--base);color:#e8edf5;font:15px/1.5 system-ui,sans-serif}
+header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{margin-bottom:20px}header strong{letter-spacing:.14em;color:var(--mint);font-size:13px}header>span{margin-right:auto}
+nav{margin:18px 0}main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(365px,1fr);gap:20px}
+section,details{padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:11px}
+details{margin-top:16px}summary{cursor:pointer;font-weight:650}h1,h2,p{margin:0 0 12px}h1{font-size:26px}h2{font-size:19px}
+button,input,select,.file{font:inherit;color:inherit;max-width:100%;padding:8px 11px;background:#232d3b;border:1px solid #495569;border-radius:6px}
+button,.file{cursor:pointer;font-weight:550}button:hover,.file:hover{border-color:var(--mint)}button:disabled{opacity:.5;cursor:default}
+.primary{color:#09241e;background:var(--mint);border-color:transparent}.note,small,dt{color:var(--sub)}
+input[type=number]{width:105px}select{max-width:100%}input[type=checkbox]{accent-color:var(--mint);width:18px;height:18px;vertical-align:middle}
+label{display:block;margin:9px 0}video{display:block;width:100%;max-height:60vh;background:#070a0e;border-radius:6px;margin:12px 0}
+progress{width:100%;height:8px;accent-color:var(--mint)}code{color:var(--mint);font:14px ui-monospace,monospace}
+#issues{color:#ffd39c;white-space:pre-line}.entry{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.entry span{flex:1;overflow-wrap:anywhere}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fields label{margin:3px 0;color:var(--sub)}.fields select{display:block;width:100%;margin-top:4px;color:#e8edf5}
+[hidden]{display:none!important}.compact{padding:5px 8px;font-size:13px}
+@media(max-width:850px){body{padding:14px}main{grid-template-columns:1fr}}
+</style>
+<header><strong>SIEGE STUDIO</strong><span>Independent review</span>
+<label class="file">Choose motion files<input hidden id="media" type="file" accept="video/*" multiple></label>
+<label class="file">Resume draft<input hidden id="resume" type="file" accept=".json"></label>
+<button id="save">Save draft</button></header>
+<h1 id="heading">Open a packet exported by Siege Studio</h1>
+<p class="note">Work independently. View the original motion in full, including quiet passages. Record only what you can establish. Files stay on this device.</p>
+<progress id="progress"></progress>
+<nav><button id="prev">Previous</button><select id="task" aria-label="Review task"></select><button id="next">Next</button><button id="remaining">Next unanswered</button><span id="counter"></span></nav>
+<main>
+<section>
+<h2 id="title"></h2>
+<p class="note">Motion file <code id="filename"></code></p>
+<video id="video" controls playsinline preload="metadata"></video>
+<div class="row"><button id="back">−100 ms</button><button id="forward">+100 ms</button><code id="clock">0 ms</code><span class="note" id="fileStatus"></span></div>
+<p id="issues" role="status"></p>
+<details><summary>Action definitions</summary><dl id="actions"></dl></details>
+</section>
+<section>
+<div id="gradePanel">
+<h2>Role grade</h2>
+<p>Judge the indicated player over both halves. Weigh their decisions, positioning and execution against the responsibilities of the displayed role. Separate their own mistakes from emergency cover.</p>
+<p class="note">Use 1 for consistently damaging play, 5 for adequate execution and 10 for consistently exceptional play. Mark unavailable when you cannot assess the role independently.</p>
+<label>Grade <input id="grade" type="number" min="1" max="10" step=".1" placeholder="1–10"></label>
+<label>Reason if unavailable <input id="reason" maxlength="128" placeholder="Insufficient visible play"></label>
+</div>
+<div id="eventPanel">
+<h2>Record every action</h2>
+<p class="note">Pause at the start of the action. Select an actor only with independent visual evidence. Leave uncertain fields unknown. A visible passage without events can be marked complete.</p>
+<div class="fields">
+<label>Action<select id="action"></select></label>
+<label>Team<select id="team"><option value="">Unknown</option><option>A</option><option>B</option></select></label>
+<label>Actor<select id="actor"></select></label>
+<label>Outcome<select id="outcome"></select></label>
+<label>Visibility or contact<select id="difficulty"></select></label>
+</div>
+<button id="add">Add action at current time</button>
+<div id="eventList"></div>
+<details><summary>Unobservable intervals</summary>
+<p>Mark intervals where the original motion cannot establish play. Use milliseconds from the start of this window. A missing actor alone does not hide the action.</p>
+<div class="row"><input aria-label="Hidden interval start" id="from" type="number" min="0" placeholder="Start"><input aria-label="Hidden interval end" id="to" type="number" min="1" placeholder="End"><button id="hide">Add interval</button></div>
+<div id="hiddenList"></div></details>
+</div>
+<label><input id="surveyed" type="checkbox"> I reviewed this task in full and recorded all observable evidence.</label>
+<button class="primary" id="done">Complete and continue</button>
+</section>
+</main>
+<details open><summary>Complete the review</summary>
+<label>Reviewer code <input id="reviewer" maxlength="128" autocomplete="off"></label>
+<div id="attest"></div>
+<button class="primary" id="submit">Export completed review</button>
+<p class="note">Save a draft before closing the page. Return your completed response privately to the study steward. Keep other reviewers’ answers and any model outputs out of view.</p></details>
+<script>
+"use strict";
+const bundle=/*BLIND_PAYLOAD*/null;
+if(bundle) {
+const by=id=>document.getElementById(id), txt=(id,s)=>{by(id).textContent=s};
+let reply=bundle.response, packet=bundle.packet, rules=packet.rules;
+const files=new Map(), video=by("video"), questions=[...packet.ratings,...packet.windows];
+let index=0, motion=null, current=null, rating=false;
+const list=(id,choices,empty)=>{let select=by(id);select.replaceChildren(new Option(empty,""));for(const value of choices)select.add(new Option(value,value))};
+const issues=message=>txt("issues",message);
+const times=()=>Math.round(video.currentTime*1000);
+const team=()=>by("team").value;
+function actors(){list("actor",team()?questions[index].actors[team()]:[],"Unknown")}
+function setQuestions(){
+ const items=[...reply.ratings,...reply.windows];
+ let answered=items.filter(r=>r.surveyed).length;
+ by("progress").max=items.length;by("progress").value=answered;
+ txt("counter",answered+" of "+items.length+" complete");
+ const task=by("task");task.replaceChildren();
+ items.forEach((r,i)=>task.add(new Option((r.surveyed?"✓ ":"")+(i<packet.ratings.length?"Grade "+(i+1):"Window "+(i-packet.ratings.length+1)),i)));
+ task.value=String(index)
+}
+function renderList(id,rows,describe){
+ const area=by(id);area.replaceChildren();
+ rows.forEach((row,i)=>{
+  let line=document.createElement("div"),name=document.createElement("span"),remove=document.createElement("button");
+  line.className="entry";name.textContent=describe(row);remove.textContent="Remove";remove.className="compact";
+  remove.onclick=()=>{rows.splice(i,1);change();renderLists()};line.append(name,remove);area.append(line)
+ })
+}
+function renderLists(){
+ renderList("eventList",current.events,r=>[r.at_ms+" ms",r.action,r.team||"?",r.actor||"unknown",r.outcome,r.difficulty].join(" · "));
+ renderList("hiddenList",current.hidden_ms,r=>r[0]+"–"+r[1]+" ms")
+}
+function change(){current.surveyed=false;by("surveyed").checked=false;setQuestions()}
+function present(){
+ video.pause();video.removeAttribute("src");if(motion)URL.revokeObjectURL(motion);motion=null;video.load();
+ issues("");const q=questions[index];if(!q)return;
+ rating=index<packet.ratings.length;current=[...reply.ratings,...reply.windows][index];setQuestions();
+ by("prev").disabled=index===0;by("next").disabled=index===questions.length-1;
+ by("gradePanel").hidden=!rating;by("eventPanel").hidden=rating;
+ by("surveyed").checked=current.surveyed;
+ txt("title",rating?"Full match · "+q.role:"Continuous window · "+(rules.window_ms/1000)+" seconds");
+ txt("filename",q.id+".mp4");txt("clock","0 ms");
+ const file=files.get(q.id);
+ if(file){motion=URL.createObjectURL(file);video.src=motion;txt("fileStatus","Local motion loaded")}
+ else txt("fileStatus","Choose this file to watch here");
+ if(rating){by("grade").value=current.grade??"";by("reason").value=current.unavailable_reason}
+ else {
+  ["action","team","outcome","difficulty","from","to"].forEach(id=>by(id).value="");actors();renderLists()
+ }
+}
+function incomplete(){let all=[...reply.ratings,...reply.windows];for(let i=1;i<=all.length;i++){let j=(index+i)%all.length;if(!all[j].surveyed){index=j;present();return}}issues("All tasks are marked complete. Check the attestations, then export.")}
+function download(suffix){
+ let link=document.createElement("a");const blob=new Blob([JSON.stringify(reply,null,2)],{type:"application/json"});
+ link.href=URL.createObjectURL(blob);link.download="siege-"+suffix+"-"+reply.packet_sha.slice(0,12)+".json";
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+function gradeValid(){return current.grade===null?!!current.unavailable_reason.trim():current.grade>=1&&current.grade<=10&&!current.unavailable_reason.trim()}
+function confirmCurrent(){
+ if(rating&&!gradeValid()){issues("Enter a grade from 1 to 10 or give a reason for abstaining.");by("surveyed").checked=false;return false}
+ if(!by("surveyed").checked){issues("Confirm the full motion review before completing this task.");return false}
+ current.surveyed=true;setQuestions();issues("");return true
+}
+txt("heading",packet.adjudication?"Independent adjudication":"Full-motion assessment");
+list("action",Object.keys(rules.actions),"Select action");list("outcome",rules.outcomes,"Select outcome");list("difficulty",rules.difficulty,"Select category");
+for(const [kind,text] of Object.entries(rules.actions)){let dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=kind;dd.textContent=text;by("actions").append(dt,dd)}
+by("media").onchange=e=>{for(const f of e.target.files)files.set(f.name.replace(/\.[^.]+$/,""),f);present()};
+by("resume").onchange=async e=>{try{
+ const draft=JSON.parse(await e.target.files[0].text());
+ if(draft.packet_sha!==reply.packet_sha||!["windows","ratings"].every(k=>Array.isArray(draft[k])&&draft[k].length===packet[k].length&&draft[k].every((r,i)=>r.id===packet[k][i].id)))throw Error();
+ reply=draft;by("reviewer").value=reply.reviewer;for(const k in reply.attestations)by("attest-"+k).checked=!!reply.attestations[k];present()
+}catch{issues("The draft does not match this packet.")}};
+by("task").onchange=e=>{index=Number(e.target.value);present()};
+by("next").onclick=()=>{index++;present()};by("prev").onclick=()=>{index--;present()};
+by("remaining").onclick=incomplete;by("done").onclick=()=>{if(confirmCurrent())incomplete()};
+by("surveyed").onchange=e=>{if(e.target.checked)confirmCurrent();else change()};
+by("back").onclick=()=>{video.pause();video.currentTime=Math.max(0,video.currentTime-.1)};
+by("forward").onclick=()=>{video.pause();video.currentTime+=.1};
+video.ontimeupdate=()=>txt("clock",times()+" ms");
+video.onloadedmetadata=()=>{if(!rating&&Math.abs(video.duration*1000-rules.window_ms)>150)issues("This motion file has the wrong duration. Check with the steward.")};
+by("team").onchange=actors;
+by("grade").oninput=()=>{current.grade=by("grade").value===""?null:Number(by("grade").value);change()};
+by("reason").oninput=()=>{current.unavailable_reason=by("reason").value.trim();change()};
+by("add").onclick=()=>{
+ const at=times(),action=by("action").value,outcome=by("outcome").value,difficulty=by("difficulty").value;
+ if(!motion||video.readyState<1||Math.abs(video.duration*1000-rules.window_ms)>150||at>=rules.window_ms){issues("Load the correct motion and pause inside the window.");return}
+ if(!action||!outcome||!difficulty){issues("Choose the action, outcome and visibility. Use unresolved when necessary.");return}
+ if(outcome!=="unresolved"&&(["run","clearance"].includes(action)!==(outcome==="observed"))){issues("Use observed only for a run or clearance.");return}
+ if(current.hidden_ms.some(([a,b])=>a<=at&&at<b)){issues("An action cannot begin inside a hidden interval.");return}
+ const event={at_ms:at,action,team:team()||null,actor:by("actor").value||null,outcome,difficulty};
+ if(current.events.some(e=>e.at_ms===at&&e.action===action&&e.team===event.team&&e.actor===event.actor)){issues("This action is already recorded.");return}
+ current.events.push(event);current.events.sort((a,b)=>a.at_ms-b.at_ms);change();renderLists();issues("");
+ ["action","team","outcome","difficulty"].forEach(id=>by(id).value="");actors()
+};
+by("hide").onclick=()=>{
+ let a=by("from").valueAsNumber,b=by("to").valueAsNumber;
+ if(!Number.isInteger(a)||!Number.isInteger(b)||a<0||b<=a||b>rules.window_ms||current.hidden_ms.some(([x,y])=>a<y&&b>x)||current.events.some(e=>a<=e.at_ms&&e.at_ms<b)){issues("Use a valid interval without recorded actions or other hidden time.");return}
+ current.hidden_ms.push([a,b]);current.hidden_ms.sort((x,y)=>x[0]-y[0]);change();renderLists();issues("")
+};
+by("reviewer").oninput=e=>reply.reviewer=e.target.value.trim();
+const attestText={human_reviewer:"I personally completed this review.",original_full_motion:"I reviewed the original motion in full.",independent_review:"I worked independently.",blind_to_model_and_other_reviews:"I did not see predictions, other reviews or existing grades.",grade_identity_and_score_hidden:"Player identities and the score were hidden during role grading."};
+for(const key of Object.keys(reply.attestations)){
+ const label=document.createElement("label"),box=document.createElement("input");box.type="checkbox";box.id="attest-"+key;
+ box.onchange=()=>reply.attestations[key]=box.checked;label.append(box," "+attestText[key]);by("attest").append(label)
+}
+by("save").onclick=()=>download("draft");
+by("submit").onclick=()=>{
+ if(!reply.reviewer||!Object.values(reply.attestations).every(v=>v===true)||[...reply.windows,...reply.ratings].some(r=>!r.surveyed)){issues("Complete every task, reviewer code and attestation before exporting.");return}
+ download("review")
+};
+present()
+}
+</script>
+</html>

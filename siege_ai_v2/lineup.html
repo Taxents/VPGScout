@@ -1,0 +1,973 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Siege Studio · Lineup tracking</title>
+<style>
+*{box-sizing:border-box}body{background:#0b111c;color:#ecf0f7;font:14px/1.5 "Segoe UI",sans-serif;margin:0}main{max-width:1460px;margin:auto;padding:28px 4%}
+small,p,th{color:#a7b6cb}header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+b,a{color:#70e1b5}header b{letter-spacing:1.6px;font-size:12px}h1{font-size:26px;margin:12px 0 2px}h2{font-size:17px;margin:0 0 12px}p{margin:8px 0 16px}
+.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;margin:18px 0}
+section{min-width:0;background:#121b2a;border:1px solid #293447;padding:16px;border-radius:10px}
+canvas{width:100%;border-radius:8px}button,select{cursor:pointer;background:#1b293d;color:#eef3f6;border:1px solid #36465e;padding:7px 10px;font:inherit;border-radius:6px}
+button:hover,.selected{background:#173932;border-color:#51cea7}
+input{width:100%;accent-color:#6be0b0;margin:13px 0}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:7px 4px;border-bottom:1px solid #293447;font-size:13px;overflow-wrap:anywhere}
+#history{margin-top:15px}#strip{height:26px;margin:6px 0;cursor:pointer;background:#0b111c}
+#soloOptions[hidden]{display:none!important}
+#cameraView{max-width:440px;margin:auto}#cameraView p{margin:2px 0 8px}#controlFilter{max-width:100%}
+#verifyControl{padding:10px 0;border-top:1px solid #293447}#controlLedger select,#controlLedger input{max-width:100%}
+#controlLedger input{width:auto}#controlLedger nav{margin-bottom:8px}#controlRows button{margin:2px 0}
+#playerClips{margin:12px 0}#playerClips select{max-width:100%}#lobbyProof a{display:inline-block;margin:0 10px 0 0}
+#zoneGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:6px 0}
+#zoneGrid button{border:1px solid #3b5860;color:#f5fcf9;padding:5px 0;font-size:13px;border-radius:2px;font-variant-numeric:tabular-nums}
+#zoneGrid button:focus-visible,#zoneGrid button:hover{outline:2px solid #fff;z-index:1}
+#zoneGrid button:disabled{opacity:.5;cursor:default}
+#motion{border-top:1px solid #293447;margin-top:12px;padding-top:12px}
+#motion p{margin:6px 0}#motion select{max-width:100%}#motion nav{margin-top:8px}#moveContext{color:#70e1b5}
+#corrections{margin-bottom:20px}#corrections select{max-width:100%}
+#markerExtra{margin-top:14px}#markerCount{cursor:pointer;color:#70e1b5}
+#shift{margin:0 0 16px}#shift select{max-width:100%}#shiftRows td{font-variant-numeric:tabular-nums}
+@media(max-width:550px){#markerLinks td,#markerLinks th{font-size:11px;padding:5px 2px}#markerLinks button{min-width:0}}
+#corrections input{width:auto;margin:0;max-width:100%}#editNote{display:block;margin:10px 0}
+#decisions{max-height:230px;overflow:auto}#decisions button{margin:3px}
+td small{display:block}td button{min-width:54px;padding:4px}#readout{min-height:44px}#seek{display:flex;flex-wrap:wrap;gap:7px}output{color:#ffe191}
+@media(max-width:980px){.grid{grid-template-columns:1fr}main{padding:12px}section{padding:10px}th,td{font-size:12px}h1{font-size:20px}}
+#playerLog{border-top:1px solid #293447;padding-top:12px;margin:12px 0}
+#logPlayer,#logMotion select{max-width:100%}
+#logMotion{border-top:1px solid #293447;margin-top:12px;padding-top:12px}
+#logMotion p{margin:6px 0}#logMotion nav{justify-content:flex-start;gap:6px}
+#logMotion button:disabled,#logNext:disabled{opacity:.55;cursor:default}#roleTrace{margin:12px 0;padding:10px 0;border-top:1px solid #293447;border-bottom:1px solid #293447}#roleTrace nav{display:flex;justify-content:flex-start;gap:6px;margin-bottom:8px}#roleTraceLabel{margin-right:auto}#roleTraceState{margin:6px 0 0}#roleTraceLegend{display:block;margin-top:6px}#roleStrip{height:14px;cursor:pointer;border-radius:3px;display:block;width:100%}#roleCursor{position:absolute;top:0;bottom:0;width:2px;background:#fff;pointer-events:none}#logCoverage{height:20px;cursor:pointer;border-radius:3px;display:block}
+#logCursor{position:absolute;height:100%;top:0;width:2px;background:white;pointer-events:none}
+#logActions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:140px;overflow:auto}
+#ballReview{margin:12px 0;border-top:1px solid #293447;padding-top:12px}
+#ballReview small{display:block;margin:5px 0}#ballReview select{max-width:100%}
+#ballStrip{height:20px;cursor:pointer;border-radius:3px;display:block}
+#ballCursor{position:absolute;height:100%;top:0;width:2px;background:white;pointer-events:none}
+#ballReview nav{gap:6px}#ballReview button:disabled{opacity:.55;cursor:default}
+#runnerPanel nav,#lanePanel nav{justify-content:flex-start;gap:6px;margin:6px 0}#runnerPanel select,#lanePanel select{max-width:100%}#runnerPanel p,#lanePanel p{margin:6px 0}
+#runnerPanel,#lanePanel,#exchangeReview{border-top:1px solid #293447;margin-top:12px;padding-top:12px}
+#exchangeReview nav{justify-content:flex-start;gap:6px;margin:6px 0}
+#exchangeReview select{max-width:100%}#exchangeReview p{margin:6px 0}
+#revisionReason{box-sizing:border-box;padding:8px;color:#eef3f6;background:#0b111c;border:1px solid #36465e;border-radius:6px}
+#revisionList{max-height:160px;overflow:auto;overflow-wrap:anywhere}
+#revisionPanel{margin:12px 0}
+#exchangeReview button:disabled{opacity:.55;cursor:default}
+</style>
+<main><header><b>SIEGE STUDIO &nbsp; / &nbsp; TRACKING REVIEW</b><small id="ref"></small></header>
+<h1 id="fixture"></h1><p id="context"></p>
+<div class="grid"><section><nav><h2 id="playbackTitle">Radar playback</h2><a id="source" target="_blank" rel="noopener">Open source ↗</a></nav>
+<canvas id="pitch" width="840" height="544" aria-label="Observed radar symbols"></canvas>
+<div id="controls"><input id="scrub" aria-label="Replay time" type="range" min="0" value="0">
+<nav><div id="seek"><button id="back">−5 s</button><button id="play">Play</button><button id="next">+5 s</button><select id="speed" aria-label="Speed"><option>1</option><option>2</option><option>5</option><option>10</option></select></div><output id="time"></output></nav>
+<nav id="soloOptions" hidden><label><input id="soloMode" type="checkbox" checked style="width:auto"> Anonymous radar</label>
+<label><input id="soloFill" type="checkbox" checked style="width:auto"> Smooth and fill short gaps</label>
+<button id="soloNext">Next clear passage</button></nav>
+<details id="crossingTools" hidden><summary id="crossingCount">Close encounters</summary>
+<nav><select id="crossingPick" aria-label="Close encounter"></select><button id="crossingRun">Replay at ½ speed</button></nav>
+<p>Two rings follow possible paths through a crowd. Turn off smoothing to see the detections alone. These links count toward no player’s stats.</p></details>
+<details id="fadeTools" hidden><summary id="fadeCount">Recovered movement</summary>
+<nav><select id="fadePick" aria-label="Recovered movement"></select><button id="fadeRun">Replay at ½ speed</button></nav>
+<p id="fadeNote"></p></details>
+<label id="cameraOptions" hidden><input id="cameraSmooth" type="checkbox" checked style="width:auto"> Smooth camera playback · Dashed circles are estimates for replay only</label>
+<div id="motionOptions" hidden><label><input id="smooth" type="checkbox" checked style="width:auto"> Smooth playback</label> · Dashed outlines show estimates. Stats use observations only. <span id="gapCount"></span><details id="anchors" hidden><summary>Estimate details</summary><div id="anchorText"></div></details></div>
+<details id="roleCoverage" hidden><summary id="coverageTitle"></summary>
+<small>Live play only. Raw dots include uncertain identities. Estimates are for replay only. Select a role to inspect missing time.</small>
+<table><thead><tr><th>Role</th><th>Raw</th><th>Estimated</th><th>Missing</th><th>Longest gap</th></tr></thead><tbody id="coverageRows"></tbody></table>
+<small id="gapSummary"></small>
+<nav><select id="missingPassage" aria-label="Missing role passage"></select><a id="missingSource" target="_blank" rel="noopener">Compare footage ↗</a></nav>
+<p id="missingNote"></p></details>
+<div id="trajectoryTools" hidden>
+<nav><strong>Tracking checks</strong><select id="checkRole" aria-label="Tracking role"></select>
+<select id="checkPath" aria-label="Tracking passage" style="max-width:100%"></select></nav>
+<nav><button id="reviewPath">Replay passage</button><button id="comparePath">Replay raw</button>
+<a id="checkSource" target="_blank" rel="noopener">Compare footage ↗</a></nav>
+<small id="checkNote"></small></div>
+<p id="readout"></p><footer><button id="opening">Kickoff</button><button id="sighting">Next sighting</button><button id="all">Show all</button></footer></div>
+<div id="lanePanel" hidden>
+<nav><b>Forward passing lanes</b><small id="laneCount"></small></nav>
+<nav><select id="laneKind" aria-label="Lane type"></select><select id="lanePick" aria-label="Lane time"></select></nav>
+<nav><button id="laneShow">Show route</button><button id="lanePlay">Replay movement</button><button id="laneClear">Hide overlay</button></nav>
+<p id="laneEvidence"></p><small id="laneNote"></small>
+</div>
+<div id="runnerPanel" hidden>
+<nav><b>Goalward runs and cover</b><small id="runnerCount"></small></nav>
+<nav><select id="runnerKind" aria-label="Run type"></select><select id="runnerPick" aria-label="Run time"></select></nav>
+<nav><button id="runnerShow">Show start</button><button id="runnerPlay">Replay run</button><button id="runnerClear">Hide overlay</button></nav>
+<p id="runnerEvidence"></p><small id="runnerNote"></small>
+</div>
+<div id="ballReview" hidden>
+<nav><b>Ball timeline</b><output id="ballState" aria-live="off"></output></nav>
+<small id="ballLegend"></small>
+<div style="position:relative"><canvas id="ballStrip" width="1400" height="22" aria-label="Ball evidence across the source window"></canvas><i id="ballCursor"></i></div>
+<small id="ballNote"></small>
+<nav><select id="ballFilter" aria-label="Ball evidence type"></select><button id="ballBack">Previous</button><button id="ballForward">Next</button><button id="ballReplay">Replay passage</button></nav>
+</div>
+<div id="exchangeReview" hidden>
+<nav><b>Possession investigations</b><small id="exchangeTotals"></small></nav>
+<nav><select id="exchangeType" aria-label="Investigation type"></select><select id="exchangePick" aria-label="Investigation time"></select></nav>
+<nav id="exchangeButtons"></nav>
+<p id="exchangeReason"></p>
+<small id="exchangeLinks"></small>
+<nav id="exchangeTimes"></nav>
+<small>Control snapshots use observations within the previous 0.35 s. Movement alone cannot establish who won or lost the ball.</small>
+</div>
+<div id="playerLog" hidden>
+<nav><h2>Player log</h2><b id="logState"></b></nav>
+<nav><select id="logPlayer" aria-label="Match lineup"></select><button id="logNext">Next linked interval</button></nav>
+<small id="logRoles"></small><p id="logSummary"></p>
+<div style="position:relative"><canvas id="logCoverage" width="1200" height="22" aria-label="Player coverage"></canvas><i id="logCursor"></i></div>
+<small><b>Team control</b> · <span style="color:#ecaa68">Opponent control</span> · <span style="color:#8faafd">Unknown control</span> · Grey means unlinked or unavailable</small>
+<div id="roleTrace" hidden>
+<nav><strong id="roleTraceLabel"></strong><button id="roleEstimate">Next estimate</button><button id="roleLoss">Next gap</button></nav>
+<div style="position:relative"><canvas id="roleStrip" width="1600" height="14" aria-label="Role observations, estimates and gaps"></canvas><i id="roleCursor"></i></div>
+<small id="roleTraceLegend"></small>
+<p id="roleTraceState"></p>
+</div>
+<div id="logActions"></div><button hidden id="logRoutes"></button><button hidden id="logRuns"></button>
+<div id="logMotion" hidden>
+<nav><b>Position review</b><small id="logBasis"></small></nav>
+<p id="logPosition"></p>
+<div id="cameraBridges" hidden>
+<nav><select id="bridgePick" aria-label="Camera continuations"></select><button id="bridgePlay">Replay gap</button></nav>
+<small id="bridgeInfo"></small></div>
+<nav><select id="logKind" aria-label="Movement type"></select>
+<select id="logClip" aria-label="Movement time"></select>
+<button id="logPlay">Play movement</button></nav>
+<p id="logContext"></p><nav id="logNearby"></nav>
+<small>Distances use pitch coordinates. A movement window alone cannot establish a touch or intent.</small>
+</div></div>
+<div id="cameraView" hidden>
+<canvas id="screenMap" width="960" height="540" aria-label="Player sightings in broadcast coordinates"></canvas>
+<p id="cameraRead"></p></div>
+<div id="history" hidden><b id="trackTitle"></b>
+<canvas id="strip" width="1600" height="32" aria-label="Timeline of sampled sightings"></canvas>
+<nav><button id="prevSegment">Previous segment</button><button id="nextSegment">Next segment</button></nav>
+<small>Green marks sightings across the replay. Orange marks disagreements excluded from player clips. Dark areas have no observation. A gap can break a track even if the same colour reappears.</small>
+<div id="playerClips" hidden>
+<b id="clipTitle"></b><p id="clipProof"></p>
+<details id="zonePanel" hidden><summary style="cursor:pointer;color:#70e1b5">Where the marker appeared</summary>
+<select id="zonePhase" aria-label="Filter sightings by observed control" hidden></select>
+<p id="zoneInfo"></p><nav><small>Own goal</small><small>Attacks to the right</small><small>Opposing goal</small></nav>
+<div id="zoneGrid"></div><output id="zoneRead" aria-live="polite"></output><p id="zoneBall"></p>
+<small>Choose a zone to jump to the next sighting. Percentages describe clear samples with the keeper in view. Control filters require the camera and radar to agree in time. Gaps are omitted. A faded radar can bias the distribution. Ball comparisons use a buffer of about 5% of pitch length.</small></details>
+<nav><select id="clipKind" aria-label="Player evidence category"></select><select id="clipChoice" aria-label="Player evidence time"></select></nav>
+<p id="clipEvidence"></p><nav><button id="clipPlay">Replay evidence</button><a id="clipSource" target="_blank" rel="noopener">Check footage ↗</a></nav>
+<small>These clips follow the colour assigned at kickoff. Check the original before crediting a player. A later sighting can be a different person.</small>
+</div>
+<div id="motion" hidden><b id="moveTitle"></b>
+<p id="moveSummary"></p><nav><select id="movementFilter" aria-label="Movement type"></select><select id="moves" aria-label="Movement example"></select></nav>
+<p id="moveContext"></p>
+<p id="moveDetail"></p><nav><button id="playMove">Replay movement</button><a id="moveSource" target="_blank" rel="noopener">Check footage ↗</a></nav>
+<small>Two-second examples only. Repeated keeper sightings set the direction of play. Contact refers to a team visible near the ball, with ownership unconfirmed. Percentages use the radar pitch length and width. A gap or colour change can hide a run.</small></div></div>
+<p id="viewLegend"><span id="shapeLegend">Circles show the broadcast team. White triangles show opponents.</span> Selected opposition roles stop at the first track break. The yellow cross marks a possible ball location. Missing observations stay blank.</p>
+<small id="layoutNotice">Development view · Labels are hypotheses. A colour can be misread, especially as the radar fades. Without a lobby, the team assignment assumes the home team starts on the left. Times refer to the archive.</small></section>
+<section><nav><h2 id="lineup"></h2><a id="lobby" rel="noopener" target="_blank">Check lobby ↗</a></nav>
+<p>Pick a position to highlight its track. Repeated matches use the VPG name or a linked gaming handle from the same participant. A question mark flags a suggestion.</p>
+<table><thead><tr><th>Slot</th><th>Lobby text</th><th>VPG link</th><th>Symbol</th></tr></thead><tbody id="slots"></tbody></table>
+<p id="detail"></p><div id="lobbyProof"></div></section></div>
+<section id="corrections" hidden>
+<nav><h2>Check a track</h2><button id="jumpRadar">Back to radar</button></nav>
+<p>Pick a position and pause on a sighting. Mark the first and last samples you checked in one segment. Changes stay in this viewer until exported. Import the file here to resume.</p>
+<nav><button id="markStart">Mark start</button><button id="markEnd">Mark end</button>
+<select id="person" aria-label="VPG player or reject"></select><button id="bind">Apply to selection</button></nav>
+<p id="range"></p><output id="editNote" aria-live="polite"></output>
+<div id="decisions"></div>
+<nav><button id="undo">Undo</button><button id="exportTrack">Export checks</button>
+<label>Import checks <input type="file" id="importTrack" accept=".json"></label></nav>
+<small>Checks apply only to visible samples in this recording. They leave automatic player statistics unchanged.</small>
+</section>
+<section id="markerLinks" hidden style="margin-bottom:20px">
+<h2>Possible touches by position</h2>
+<p id="markerSummary"></p>
+<p>Visible means the same colour appeared above the player and on the radar. Bracketed means the dot disappeared between sightings on the same track. Nearby uses a ball location close to a recent or subsequent sighting. Check the original video before assigning credit.</p>
+<div style="max-height:300px;overflow:auto"><table><thead><tr><th>Archive time</th><th>Position</th><th>Radar</th><th>Matches</th><th>Source</th></tr></thead><tbody id="markerTimes"></tbody></table></div>
+<details id="markerExtra" hidden><summary id="markerCount"></summary><p>These colours appear above a player near the ball but have insufficient radar evidence to identify a position.</p><div id="markerOnly" style="display:flex;flex-wrap:wrap;gap:12px"></div></details>
+</section>
+<section id="shift" hidden>
+<nav><h2>Movement around a possible turnover</h2><select id="shiftChoice" aria-label="Possible turnover"></select></nav>
+<p id="shiftTitle"></p>
+<table><thead><tr><th>Play role</th><th>1 s before</th><th>1 s after</th><th>Samples</th></tr></thead><tbody id="shiftRows"></tbody></table>
+<p>Each row follows one colour through the change. Percentages measure lengthwise movement during each second. Missing roles have too little continuous evidence. Movement alone cannot establish who won or lost possession.</p>
+<nav><button id="shiftPlay">Replay team movement</button><a id="shiftLink" target="_blank" rel="noopener">Check footage ↗</a></nav>
+</section>
+<section id="camera" hidden style="margin-bottom:20px">
+<div id="controlLedger" hidden>
+<nav><h2>Possession wins under review</h2><select id="controlFilter" aria-label="Control evidence">
+<option value="">All proposals</option><option value="supported">Movement with the ball</option>
+<option value="sequence">Additional likely changes</option>
+<option value="outlet">Possible outlets after hidden touches</option>
+<option value="indicator">Indicator changes under review</option>
+<option value="occluded">Contested gaps</option>
+<option value="held">Insufficient evidence</option><option value="open">Still to check</option></select></nav>
+<p id="controlTotals"></p><p id="sequenceTotals" hidden></p><p id="controlCoverage"></p>
+<small>Only observed control samples count towards the times. One potential gain pairs with one loss. The last player near the ball may have released a pass. Check the replay before assigning responsibility.</small>
+<div style="max-height:300px;overflow:auto;margin:10px 0 24px"><table>
+<thead><tr><th>Replay</th><th>Last control</th><th>Possible recovery</th><th>Evidence</th></tr></thead>
+<tbody id="controlRows"></tbody></table></div>
+<div id="verifyControl" hidden>
+<p id="verifyTitle"></p>
+<nav><select id="verifyChoice" aria-label="Review outcome"><option value="">Unreviewed</option><option value="gain">Confirmed open-play change</option>
+<option value="retained">Same team retained</option><option value="restart">Restart</option>
+<option value="loose">Loose ball</option><option value="unclear">Unclear</option></select>
+<select id="lastPlayer" aria-label="Last controller"></select><select id="collector" aria-label="First controller after change"></select>
+<select id="challenger" aria-label="Player who challenged"></select></nav>
+<div id="revisionFields" hidden>
+<p id="revisionPreview"></p>
+<label>Evidence for this change <input id="revisionReason" maxlength="500" placeholder="What did the replay show?"></label>
+<small>The collector and challenger may differ. The previous controller is not automatically responsible for the loss.</small>
+</div>
+<nav><button id="keepDecision">Apply review</button></nav>
+</div>
+<div id="revisionPanel" hidden>
+<nav><small id="revisionStatus" role="status"></small><button id="undoContact">Undo review</button><button id="redoContact">Redo review</button></nav>
+<details><summary>Review history</summary><div id="revisionList"></div></details>
+</div>
+<nav><small id="verifiedTotals"></small><button id="exportControl">Export review</button>
+<input type="file" id="importControl" accept=".json" aria-label="Import possession review"></nav>
+<p id="controlNote" role="status">Decisions stay in this viewer until exported. Import the file here to resume.</p>
+</div>
+<h2>Possible changes of control</h2>
+<p id="cameraSummary"></p>
+<p>Check the footage for the first controlled touch, a loose ball or a restart. Kit assignments are estimates. A marker can switch while the ball is still travelling.</p>
+<div style="max-height:300px;overflow:auto"><table><thead><tr><th>Archive time</th><th>Possible recovery by</th><th>Ball evidence</th><th>Contact samples before / after</th></tr></thead><tbody id="changes"></tbody></table></div>
+</section>
+<h2>VPG match lineups</h2><p id="playerChanges" hidden>Possession events link back to the review. Suggestions only cover visible, linked touches. A last touch before a loss does not establish fault. Blank entries mean there is no linked evidence.</p><div class="grid" id="teams"></div></main>
+<script>
+const data=/*DATA*/null, tr=data.tracking, el=id=>document.getElementById(id)
+const fallback=!tr&&data.ball_timeline?.control_key&&data.ball_timeline.control_key===data.control?.control_key&&data.ball_timeline.match_id===data.match_id?data.ball_timeline.camera:null
+const radarOnly=!tr&&!fallback&&!data.ball_timeline&&!data.control&&data.solo?.standalone===true&&
+ data.solo.analysis_eligible===false&&data.solo.match_id===data.match_id&&data.solo.fps===6&&
+ data.solo.frames.length>0&&data.solo.ball.length===data.solo.frames.length?data.solo:null
+const timeline=tr||fallback||radarOnly
+const inverted=tr?.opening_mode==='triangles'
+const node=(tag,value)=>{let n=document.createElement(tag);n.textContent=value;return n}
+const tint=['','','','#343e52','#3be5ea','#ffe049','#b7743c','#bbc0c6','#ff9b2b','#fa418c','#19da94','#d84cf0','#8386ff','#71bdff','#ede2ba']
+const fmt=t=>[Math.floor(t/3600),Math.floor(t/60)%60,Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':')
+const href=t=>'https://www.twitch.tv/videos/'+data.vod+'?t='+Math.floor(t)+'s'
+if(data.camera){
+ el('camera').hidden=false
+ el('cameraSummary').textContent=data.camera.observations+' camera ball sightings · '+data.camera.changes+' review candidates · No automatic credit'
+ for(const event of data.camera.events){
+   const row=node('tr',''),cell=node('td','')
+   const link=node(data.vod?'a':'span',fmt(event.vod_s))
+   if(data.vod){link.href=href(Math.max(0,event.vod_s-4));link.target='_blank';link.rel='noopener'}
+   cell.append(link)
+   row.append(cell,node('td',data.clubs[event.team==='HOME'?0:1]),node('td',event.evidence),node('td',event.contacts.join(' / ')))
+   el('changes').append(row)
+ }
+}
+el('fixture').textContent=data.clubs.join('  vs  ')
+el('ref').textContent='VPG '+data.match_id
+el('context').textContent=data.players.length+' lineup entries · '+data.summary.lobby_slots+' lobby positions · '+data.summary.radar_slots+' provisional colour links · No automated player credit'
+if(data.camera?.broadcast_candidate){
+ el('ref').textContent='Possible VPG fixture '+data.match_id
+ el('context').textContent='Anonymous camera review · Broadcast tags '+data.camera.broadcast_candidate.tags.join(' / ')+' differ from VPG. Confirm the fixture before drawing conclusions. Player credit and ratings withheld.'
+}
+if(data.lobby)el('context').textContent+=' · '+data.summary.exact_names+' repeated name matches'
+if(inverted)el('shapeLegend').textContent='Coloured triangles show the broadcast team. Blue discs show opponents. This layout is experimental. Player clips are withheld.'
+el('lineup').textContent=data.lobby?data.clubs[data.lobby.side]+' lobby':'Opening positions'
+if(data.vod&&data.lobby)el('lobby').href=href(data.lobby.times[0]);else el('lobby').hidden=true
+const team=data.players,slots=tr?.slots.length?tr.slots:data.lobby?.slots||[]
+const triangles=tr?.triangles||[]
+const candidate=s=>s.uid??s.suggestion??s.role_hint
+const checkedOpening=s=>data.kickoff_checks?.find(c=>c.symbol===s.symbol&&c.role===s.role)
+const platform=s=>({vpg:'VPG',psn:'PSN',xbox:'Xbox',origin:'Origin'})[s.handle_source]||'VPG'
+const basis=s=>s.conflict?'Conflicting lobby readings':s.visual_candidate?'Tentative · Ambiguous final letter':s.uid?platform(s)+' · '+s.exact_reads+' lobby matches':s.suggestion?'Lobby suggestion':s.role_hint?'VPG role only':'Unresolved'
+let focus=0,index=0,timer=0
+/*REVIEW*/
+if(tr?.contact_windows?.length||tr?.marker_only?.length){
+ el('markerLinks').hidden=false
+ el('markerSummary').textContent=tr.contact_windows.length+' candidate intervals for '+data.clubs[tr.side]+
+    ' · '+data.summary.marker_reads+' individual marker readings'
+ for(const w of tr.contact_windows){
+   const row=node('tr',''),cell=node('td',''),source=node('td','')
+   const s=slots.find(t=>t.symbol===w.symbol)
+   const t=tr.start+w.start/tr.fps
+   const button=node('button',fmt(t))
+   button.onclick=()=>{stop();focus=w.symbol;move(w.start);el('pitch').scrollIntoView({block:'center'})}
+   cell.append(button)
+   if(data.vod){
+     const link=node('a','Check ↗')
+     link.href=href(Math.max(0,t-3));link.target='_blank';link.rel='noopener'
+     source.append(link)
+   }
+   const role=node('td',s.role+(s.clear<2&&!checkedOpening(s)?' ?':''))
+   const person=data.review_players?.find(p=>p.symbol===w.symbol)
+   if(person&&w.basis==='Visible'&&person.clips.some(c=>c.kind==='possible touch'&&c.first===w.start))
+      role.append(node('small',team.find(p=>p.uid===person.vpg_user_id).name+' ?'))
+   role.append(node('small',data.labels[w.symbol]))
+   row.append(cell,role,node('td',w.basis),
+      node('td',w.reads.length),source)
+   el('markerTimes').append(row)
+ }
+ if(data.vod&&tr.marker_only?.length){
+   el('markerExtra').hidden=false
+   el('markerCount').textContent=tr.marker_only.length+' camera-only intervals'
+   for(const w of tr.marker_only){
+     const t=tr.start+w.start/tr.fps
+     const link=node('a',fmt(t)+' · '+data.labels[w.symbol]+' ↗')
+     link.href=href(Math.max(0,t-3));link.target='_blank';link.rel='noopener'
+     el('markerOnly').append(link)
+   }
+ }
+}
+for(const s of slots){
+ let row=node('tr',''),cell=node('td',''),button=node('button',s.role)
+ cell.append(button)
+ const p=team.find(p=>p.uid===candidate(s))
+ const name=node('td',p?p.name+(s.uid?'':' ?'):'—')
+ name.append(node('small',basis(s)))
+ const label=node('td',s.symbol?data.labels[s.symbol]:'—')
+ if(s.symbol)label.style.color=tint[s.symbol]
+ if(s.symbol&&s.clear<2)label.append(node('small',checkedOpening(s)?'Camera check':'Weak link'))
+ row.append(cell,node('td',s.tags.join(' / ')||'—'),name,label)
+ el('slots').append(row)
+ button.disabled=!s.symbol
+ button.onclick=()=>{stop();focus=s.symbol;draw()}
+}
+for(let k=0;k<2;k++){
+ const box=node('section',''),table=node('table','')
+ box.append(node('h2',data.clubs[k]),table)
+ for(const p of team.filter(p=>p.side===k)){
+   let row=node('tr','')
+   const s=slots.find(s=>s.symbol&&candidate(s)===p.uid)||triangles.find(s=>candidate(s)===p.uid)
+   const name=node('td','')
+   if(s){
+     const button=node('button',p.name+(s.uid?'':' ?'))
+     button.onclick=()=>{
+       stop();focus=s.symbol||-s.track
+       if(s.track)move((tr.opening_s-tr.start)*tr.fps);else draw()
+       el('pitch').scrollIntoView({block:'center'})
+     }
+     name.append(button,node('small',basis(s)+' · '+s.role+(s.track?' · Opening only':'')))
+   }else name.textContent=p.name
+   const stats=node('div','')
+   stats.id='possession-'+p.uid
+   name.append(stats)
+   row.append(node('td',p.role),name,node('td','VPG '+p.uid))
+   table.append(row)
+ }
+ el('teams').append(box)
+}
+const ctx=el('pitch').getContext('2d')
+const strip=el('strip').getContext('2d'),bands=document.createElement('canvas')
+bands.width=1600;bands.height=32
+let lastFocus=null,starts=[],examples=[],allMoves=[]
+const distance=(v,negative,positive)=>v===0?'level':Math.abs(v)+'% '+(v<0?negative:positive)
+function movementDetail(){
+ const w=examples[+el('moves').value]
+ if(!w)return
+ const along=v=>distance(v,'left','right')
+ const c=w.context||{},parts=[]
+ if(c.advance!=null){
+   parts.push(distance(c.advance,'toward own goal','toward opposing goal'))
+   parts.push(c.relative===0?'level with group shift':Math.abs(c.relative)+' points '+(c.relative>0?'more':'less')+' forward than the group')
+ }else parts.push('Direction of play unclear')
+ if(Math.abs(c.outward)>=10)parts.push(distance(c.outward,'inward','wider'))
+ if(c.contact)parts.push(c.contact+' in '+c.contact_samples+' samples')
+ el('moveContext').textContent=parts.join(' · ')
+ el('moveDetail').textContent='Colour moved '+along(w.length_pct)+' and '+distance(w.width_pct,'up','down')+
+   '. Median lengthwise shift of '+w.peers+' other colours was '+along(w.team_length_pct)+
+   '. Segment '+w.segment+' · '+w.samples+' sightings.'
+ el('moveSource').hidden=!data.vod
+ if(data.vod)el('moveSource').href=href(Math.max(0,tr.start+w.start/tr.fps-3))
+}
+function listMoves(){
+ const filter=el('movementFilter').value
+ examples=allMoves.filter(w=>!filter||w.context?.tags.includes(filter))
+ el('moves').replaceChildren()
+ examples.forEach((w,i)=>el('moves').add(new Option(fmt(tr.start+w.start/tr.fps)+' · '+distance(w.length_pct,'left','right'),i)))
+ movementDetail()
+}
+el('movementFilter').onchange=()=>{stop();listMoves();if(examples.length)move(examples[0].start)}
+el('moves').onchange=()=>{stop();movementDetail();move(examples[+el('moves').value].start)}
+function replaySpan(w){
+ if(!w)return
+ stop();move(w.start);el('play').textContent='Pause'
+ animate(w.end,1)
+}
+el('playMove').onclick=()=>replaySpan(examples[+el('moves').value])
+if(tr?.transitions?.length){
+ const pick=el('shiftChoice')
+ el('shift').hidden=false
+ for(const [i,w] of tr.transitions.entries()){
+   const event=data.camera.events[w.event]
+   pick.add(new Option(fmt(event.vod_s)+' · '+w.paths.length+' roles',i))
+ }
+ function showShift(){
+   const w=tr.transitions[+pick.value],event=data.camera.events[w.event]
+   const club=data.clubs[event.team==='HOME'?0:1]
+   el('shiftTitle').textContent=data.clubs[tr.side]+' movements · possible recovery by '+club+' at '+fmt(event.vod_s)
+   el('shiftLink').hidden=!data.vod
+   if(data.vod)el('shiftLink').href=href(Math.max(0,event.vod_s-4))
+   el('shiftRows').replaceChildren()
+   const play=symbol=>{focus=symbol;replaySpan(w);el('pitch').scrollIntoView({block:'center'})}
+   el('shiftPlay').onclick=()=>play(0)
+   for(const p of w.paths){
+     const row=node('tr',''),cell=node('td',''),button=node('button',p.role)
+     button.onclick=()=>play(p.symbol)
+     cell.append(button)
+     const shift=(d,j)=>d!=null?distance(d,'back','forward'):distance(
+        Math.round(1000*(p.points[j+1][0]-p.points[j][0])/194)/10,'left','right')
+     row.append(cell,node('td',shift(p.before,0)),node('td',shift(p.after,1)),node('td',p.samples+'/'+(w.end-w.start+1)))
+     el('shiftRows').append(row)
+   }
+ }
+ pick.onchange=()=>{stop();showShift()}
+ showShift()
+}
+let playerExamples=[],selectedExamples=[]
+function clipDetails(){
+ const w=selectedExamples[+el('clipChoice').value]
+ if(!w)return
+ el('clipEvidence').textContent=[w.kind,...w.tags,(['camera track','camera estimate','possible control','possible recovery','last control before loss'].includes(w.kind)?'Camera ':'Radar ')+'segment '+w.segment,w.samples+' samples'].join(' · ')
+ el('clipSource').hidden=!data.vod
+ if(data.vod)el('clipSource').href=href(Math.max(0,w.vod_s-4))
+}
+function clipOptions(){
+ const kind=el('clipKind').value
+ selectedExamples=playerExamples.filter(w=>!kind||w.kind===kind)
+ el('clipChoice').replaceChildren()
+ selectedExamples.forEach((w,i)=>el('clipChoice').add(new Option(fmt(w.vod_s)+' · '+w.kind,i)))
+ clipDetails()
+}
+el('clipKind').onchange=()=>{stop();clipOptions();move(selectedExamples[0].first)}
+el('clipChoice').onchange=()=>{stop();clipDetails();move(selectedExamples[+el('clipChoice').value].first)}
+el('clipPlay').onclick=()=>{
+ const w=selectedExamples[+el('clipChoice').value]
+ if(w)replaySpan({start:w.first,end:w.last})
+}
+function zones(z){
+ const panel=el('zonePanel'),grid=el('zoneGrid')
+ grid.replaceChildren()
+ panel.hidden=!z?.total
+ el('zoneRead').textContent=''
+ if(!z?.total)return
+ el('zoneInfo').textContent=z.total+' oriented samples · left flank at the top'
+ const peak=Math.max(...z.cells.map(c=>c.length))
+ z.cells.forEach((times,j)=>{
+   const label=['Left flank','Left inside channel','Centre','Right inside channel','Right flank'][Math.floor(j/3)]+' · '+['own third','middle third','final third'][j%3]
+   const cell=node('button',times.length?(100*times.length/z.total).toFixed(1)+'%':'–')
+   cell.setAttribute('aria-label',label+' · '+times.length+' samples')
+   cell.title=cell.getAttribute('aria-label')
+   cell.style.background='rgba(25,145,111,'+(.07+.73*times.length/peak)+')'
+   cell.disabled=!times.length
+   cell.onclick=()=>{
+     const t=times.find(t=>t>index)??times[0]
+     stop();move(t)
+     el('zoneRead').textContent=label+' · '+times.length+' sightings · '+fmt(tr.start+t/tr.fps)
+   }
+   grid.append(cell)
+ })
+ const n=z.ahead+z.behind+z.level
+ el('zoneBall').textContent=n?n+' samples with a radar ball · '+z.ahead+' ahead · '+z.behind+' behind · '+z.level+' level':'No joint ball observations'
+}
+function playerClips(s){
+ const proof=el('lobbyProof')
+ proof.replaceChildren()
+ const times=s?.visual_candidate?.times??(s?.uid?s.exact_times:[])
+ if(data.vod&&times?.length){
+   proof.append(node('small',s.visual_candidate?'Check ambiguous lobby readings':'Check '+platform(s)+' lobby readings '),node('br',''))
+   for(const t of times){
+     const a=node('a',fmt(t))
+     a.href=href(t);a.target='_blank';a.rel='noopener';proof.append(a)
+   }
+ }
+ const p=s&&data.review_players?.find(p=>p.symbol===s.symbol&&p.vpg_user_id===(s.uid??s.visual_candidate?.uid))
+ el('playerClips').hidden=!p?.clips.length
+ const phase=el('zonePhase')
+ phase.replaceChildren(new Option('All oriented samples',''))
+ for(const [key,label] of [['team','Team control'],['opponent','Opponent control']]){
+   const total=p?.phase_zones?.[key]?.total
+   if(total)phase.add(new Option(label+' · '+total+' samples',key))
+ }
+ phase.hidden=phase.options.length<2
+ phase.onchange=()=>zones(phase.value?p.phase_zones[phase.value]:p.zones)
+ zones(p?.zones)
+ if(!p?.clips.length)return
+ playerExamples=p.clips
+ el('clipTitle').textContent=team.find(x=>x.uid===p.vpg_user_id).name+(p.tentative?' ?':'')+' · '+p.clips.length+' clips to review'
+ el('clipProof').textContent=basis(s)+' · '+p.observations+' clear sightings in '+p.segments+' segments'
+ if(p.camera_samples)el('clipProof').textContent+=' · '+p.extra_samples+' additional samples from camera tracks'
+ for(const w of p.disputed||[]){
+   const button=node('button','Check disagreement · '+fmt(tr.start+w.conflicts[0]/tr.fps))
+   button.className='disputed'
+   button.onclick=()=>{stop();move(w.conflicts[0])}
+   proof.append(node('br',''),button)
+ }
+ if(p.camera_locations?.length)el('clipProof').textContent+=' · '+p.camera_locations.length+' location estimates where the radar dot is missing'
+ if(p.exchanges){
+   const {gains,losses}=p.exchanges
+   if(gains.length||losses.length)el('clipProof').textContent+=' · Model suggestions · '+gains.length+' possible wins · '+losses.length+' last touches before a loss'
+ }
+ if(p.tentative)el('clipProof').textContent+=' · Name unconfirmed. Excluded from player control totals.'
+ if(p.kickoff_check){
+   const check=p.kickoff_check
+   el('clipProof').textContent+=' · Ball covered the radar marker. Camera checked against '+check.anchors+' other colours.'
+   const button=node('button','Replay kickoff check')
+   button.id='kickoffProof'
+   button.onclick=()=>replaySpan({start:Math.max(0,check.reveal-Math.round(tr.fps)),end:check.returns.at(-1)})
+   proof.append(node('br',''),button)
+ }
+ const filter=el('clipKind')
+ filter.replaceChildren(new Option('All clips',''))
+ for(const kind of new Set(p.clips.map(w=>w.kind)))
+    filter.add(new Option(kind+' ('+p.clips.filter(w=>w.kind===kind).length+')',kind))
+ clipOptions()
+}
+function historyFor(s){
+ el('history').hidden=!s
+ if(!s){if(lastFocus!==null)playerClips(null);lastFocus=null;return}
+ if(lastFocus!==focus){
+   lastFocus=focus;starts=[]
+   playerClips(s)
+   allMoves=(tr.movement||[]).filter(w=>w.symbol===focus)
+   el('motion').hidden=!allMoves.length
+   const filter=el('movementFilter'),counts=new Map()
+   filter.replaceChildren(new Option('All examples ('+allMoves.length+')',''))
+   allMoves.forEach(w=>(w.context?.tags||[]).forEach(t=>counts.set(t,(counts.get(t)||0)+1)))
+   for(const [t,n] of counts)filter.add(new Option(t+' ('+n+')',t))
+   el('moveTitle').textContent=allMoves.length+' movement examples · '+s.role
+   const n=allMoves.filter(w=>w.context?.advance!=null).length
+   el('moveSummary').textContent='Direction visible in '+n+' clips · '+(counts.get('Forward')||0)+' forward · '+(counts.get('Drop')||0)+' back'
+   listMoves()
+   let last=null,count=0
+   const base=bands.getContext('2d'),scale=bands.width/tr.frames.length
+   base.clearRect(0,0,bands.width,32);base.fillStyle='#56bc9c'
+   tr.frames.forEach((f,i)=>{
+     const hit=focus>0?f.team.find(p=>p[0]===focus):f.other.find(p=>p[2]===-focus)
+     if(!hit)return
+     const seg=focus>0?hit[3]:hit[2]
+     if(seg!==last){starts.push(i);last=seg}
+     base.fillStyle=data.disputed_tracks?.some(w=>w.symbol===focus&&w.first<=i&&i<=w.last)?'#ff9868':'#56bc9c'
+     count++;base.fillRect(i*scale,5,Math.max(1,scale),22)
+   })
+   const person=team.find(p=>p.uid===candidate(s))
+   el('trackTitle').textContent=(person?person.name+(s.uid?'':' ?')+' · ':'')+s.role+' · '+count+' of '+tr.frames.length+' samples · '+starts.length+' segments'
+ }
+ strip.clearRect(0,0,1600,32);strip.drawImage(bands,0,0)
+ strip.fillStyle='#fff';strip.fillRect(index*1600/tr.frames.length,0,4,32)
+ el('prevSegment').disabled=!starts.length||index<=starts[0]
+ el('nextSegment').disabled=!starts.length||index>=starts[starts.length-1]
+}
+el('strip').onclick=e=>{stop();move(e.offsetX/el('strip').clientWidth*tr.frames.length)}
+el('nextSegment').onclick=()=>{stop();move(starts.find(i=>i>index)??index)}
+el('prevSegment').onclick=()=>{stop();move(starts.slice().reverse().find(i=>i<index)??index)}
+const projectedLocations=new Map((data.projection?.locations||[]).map(p=>[p.sample+'-'+p.symbol,p]))
+/*CONTACT_REVISION*/
+/*CAMERA_REVIEW*/
+const motion=data.motion?.track_key===data.track_key?data.motion:null
+const cameraBridges=new Map()
+for(const player of data.player_log?.players||[]){
+ const pos=player.position_review
+ for(const gap of pos?.bridges||[]){
+   for(const [offset,xy] of gap.points.entries()){
+     const i=gap.first+1+offset
+     if(!cameraBridges.has(i))cameraBridges.set(i,[])
+     cameraBridges.get(i).push([pos.symbol,...xy,gap.segment,0])
+   }
+ }
+}
+const breaks=new Set(motion?.boundaries)
+const ballStops=new Set(motion?.ball_stops)
+const replayLinks=new Set()
+for(const s of motion?.spans||[]){
+ if(s.kind==='team'&&s.end_segment!=null&&s.key[1]!==s.end_segment){
+   replayLinks.add([s.right,s.key[0],s.key[1],s.end_segment].join('/'))
+ }
+}
+const anchorsByFrame=new Map()
+for(const span of motion?.spans||[])for(let i=span.first_fill??(span.left===span.right?span.left:span.left+1);i<=(span.last_fill??Math.max(span.left,span.right-1));i++){
+ if(!anchorsByFrame.has(i))anchorsByFrame.set(i,[])
+ anchorsByFrame.get(i).push(span)
+}
+const hudLossAt=new Map()
+for(const loss of motion?.hud_losses||[]){
+ const context=loss.context==='score_change'?'Near the score change to '+loss.score:
+   loss.context==='after_goal'?'Play resumed after the score changed to '+loss.score:
+   loss.context==='half_start'?'At the start of the half':'Both teams missing from radar'
+ for(let i=loss.first;i<=loss.last;i++)hudLossAt.set(i,context)
+}
+function describeAnchors(i,enabled){
+ const spans=enabled&&anchorsByFrame.get(i)
+ const hiddenJump=enabled&&motion?.withheld_ball_jumps?.[i]
+ const flight=motion?.flight_checks?.[i]
+ const conflict=enabled&&motion?.ball_conflicts?.[i]
+ const projected=enabled&&cameraBridges.get(i)
+ const uncertain=enabled&&motion?.marker_conflicts?.[i]
+ el('anchors').hidden=!spans?.length&&!conflict&&!projected&&!uncertain&&!hiddenJump&&!flight
+ el('anchorText').textContent=spans?spans.map(s=>{
+   const name=s.kind==='ball'?'Ball':s.kind==='team'?'Symbol '+s.key[0]:'Opposition track '+s.key
+   if(s.method==='ball icon occlusion')return name+' · Ball icon overlap · '+s.marked.length+' camera marker checks · Estimated movement only'
+   if(s.method==='camera and disc centres')return name+' · '+s.marked.length+' camera marker checks · '+s.ticks.length+' paired disc centres · Estimated path'
+   if(s.method==='camera curve')return name+' · '+s.marked.length+' overhead colour readings · '+s.ticks.length+' supporting radar readings · estimated path for replay only'
+   if(s.method==='camera during radar loss')return name+' · body visible throughout the radar gap · '+s.marked.length+' colour checks · estimated path for replay only'
+   if(s.method==='joint camera radar')return name+' · '+s.marked.length+' matching camera and radar samples · estimated path · replay only'
+   if(s.method==='sensor handoff')return name+' · '+s.shared.length+' overlapping sightings · camera and radar estimate · replay only'
+   if(s.method==='kickoff rings')return name+' · '+(s.ticks.includes(i)?'observed ring':'interpolated ring')+' · provisional role · replay only'
+   if(s.method==='staggered ball')return name+' · adjacent radar readings · '+(s.ground_match?'camera agrees at ground level':'flight path checked')+' · estimated position only'
+   if(s.method==='kickoff ball')return name+' · two kickoff radar readings · replay only'
+   if(s.method==='two-way motion')return name+' · '+s.camera_checks.length+' camera checks · '+s.ticks.length+' radar checks · estimated movement · replay only'
+   if(s.method==='sparse colour motion')return name+' · '+s.regular.length+' radar checks · '+s.camera_checks.length+' camera checks · estimated movement · replay only'
+   if(s.method==='disc motion')return name+' · '+s.ticks.length+' matched disc centres · estimated movement · replay only'
+   if(s.camera_match)return name+' · paired radar · '+s.camera_match.length+' supporting camera readings · replay only'
+   if(s.method==='camera marker path')return name+' · camera estimate · '+s.marked.length+' overhead readings · '+(s.ticks.length-s.marked.length)+' unmarked body readings · '+(s.right-s.left-1-s.ticks.length)+' interpolated · replay only'
+   if(s.method==='camera and stable flight')return name+' · frame '+i+' · camera and motion on both sides · replay only'
+   if(s.method==='camera and paired radar')return name+' · frame '+i+' · camera and two adjacent radar readings · replay only'
+   if(s.left===s.right)return name+' · frame '+s.left+' · projected from camera contact near the feet'
+   return name+' · frames '+s.left+'–'+s.right+' · '+s.method+(s.ticks?.length?' · '+s.ticks.length+' supporting peaks · replay only':'')+(s.flank_checked?' · motion checked on both sides':'')
+ }).join(' | '):''
+ if(projected)el('anchorText').textContent+=' Radar and camera estimate from other markers · '+projected.map(p=>'symbol '+p[0]).join(', ')
+ if(uncertain)for(const issue of uncertain)el('anchorText').textContent+=' '+(slots.find(s=>s.symbol===issue.symbol)?.role||data.labels[issue.symbol])+' · raw marker differs from surrounding motion by '+issue.separation_m+' m. Check footage.'
+ if(flight)el('anchorText').textContent+=' Possible lofted pass · ground projection differs by '+flight.separation_m+' m in depth. Contact withheld.'
+ if(hiddenJump)el('anchorText').textContent+=' Ball · unsupported radar jump hidden. Turn off smoothing to see the raw dot.'
+ if(conflict&&motion.flight_disputes?.[i])el('anchorText').textContent+=' Ball · adjacent radar readings replace an unsupported jump for replay only. Turn off smoothing to see the raw dot.'
+ else if(conflict&&motion.paired_ball_conflicts?.[i])el('anchorText').textContent+=' Ball · radar disagrees with camera and adjacent radar readings by '+motion.paired_ball_conflicts[i]+' m. Turn off smoothing to see the raw dot.'
+ else if(conflict)el('anchorText').textContent+=' Ball · isolated radar jump conflicts with camera contacts on both sides. Turn off smoothing to see the raw dot.'
+}
+if(motion)el('motionOptions').hidden=false
+el('smooth').onchange=()=>draw()
+function interpolated(i,alpha){
+ const raw=tr.frames[i]
+ if(!motion||!el('smooth').checked)return raw
+ const extra=motion.fills[i],next=tr.frames[i+1],tail=motion.fills[i+1]
+ if(!next||breaks.has(i+1))alpha=0
+ const mix=(a,b,start,speed)=>{
+   if(!alpha||!b)return a
+   const x=a[start],y=a[start+1],dx=b[start]-x,dy=b[start+1]-y
+   if(Math.hypot(dx*105/194,dy*68/106)>1.1+speed/tr.fps)return a
+   const q=a.slice()
+   q[start]+=dx*alpha;q[start+1]+=dy*alpha
+   return q
+ }
+ const players=(key,start,same)=>{
+   const combine=(frame,fills,t)=>{
+     const extraRows=fills?.[key]||[]
+     const projected=key==='team'?cameraBridges.get(t):null
+     const changed=key==='team'?motion.replacements?.[t]:null
+     const base=changed?frame.team.map(q=>changed.find(p=>p[0]===q[0])||q):frame[key]
+     if(!projected)return base.concat(extraRows)
+     const rows=base.slice()
+     for(const p of projected.concat(extraRows)){
+       if(rows.length<11&&!rows.some(q=>key==='team'?q[0]===p[0]:same(q,p)))rows.push(p)
+     }
+     return rows
+   }
+   const rows=combine(raw,extra,i)
+   const dest=next&&!breaks.has(i+1)?combine(next,tail,i+1):null
+   const linked=(a,b,t=i+1)=>(same(a,b)||(key==='team'&&a[0]===b[0]&&replayLinks.has([t,a[0],a[3],b[3]].join('/'))))&&Math.hypot((a[start]-b[start])*105/194,(a[start+1]-b[start+1])*68/106)<=1.1+12/tr.fps
+   const fade=(p,opacity)=>{
+     if(opacity===1)return p
+     const copy=p.slice()
+     copy.opacity=opacity
+     return copy
+   }
+   const visible=rows.map(p=>{
+     if(!alpha||!dest)return p
+     const matches=dest.filter(q=>linked(p,q))
+     if(matches.length!==1||rows.some(q=>q!==p&&same(p,q))){
+       // One role cannot be in two places. Never draw a path across a broken link.
+       const distant=dest.find(q=>q[start===1?0:2]===p[start===1?0:2])
+       // Keep both observations visible at their own times. Never invent a run
+       // across a broken segment, or fade a continuously present marker to zero.
+       if(distant)return alpha<.5?p:distant
+       return fade(p,1-alpha)
+     }
+     const q=matches[0]
+     // Adjacent samples already passed the same-track and displacement gates.
+     // Low detector confidence must not freeze a moving marker until the next sample.
+     if(key==='team'&&data.disputed_tracks?.some(d=>d.symbol===p[0]&&d.first<=i+1&&d.last>=i))return p
+     return mix(p,q,start,12)
+   })
+   // Incoming markers belong only to the paint layer. Do not select, link or count them.
+   if(alpha&&dest)visible.entering=dest.filter(q=>!rows.some(p=>p[start===1?0:2]===q[start===1?0:2])).map(q=>fade(q,alpha))
+   return visible
+ }
+ const ball=motion.withheld_ball_jumps?.[i]?null:motion.ball_conflicts?.[i]||raw.ball||extra?.ball
+ return {team:players('team',1,(p,q)=>p[0]===q[0]&&p[3]===q[3]),
+  other:players('other',0,(p,q)=>p[2]===q[2]),
+  ball:ballStops.has(i)||ballStops.has(i+1)?ball:ball&&mix(ball,motion.withheld_ball_jumps?.[i+1]?null:motion.ball_conflicts?.[i+1]||next?.ball||tail?.ball,0,38)}
+}
+function draw(alpha=0,paintOnly=false){
+ if((fallback||radarOnly)&&!paintOnly)el('layoutNotice').hidden=true
+ if(solo&&el('soloMode').checked){drawSolo(alpha,paintOnly);return}
+ if(fallback){
+  if(!paintOnly)el('viewLegend').textContent='Camera positions cover the visible area only. Dashed circles show estimated movement. Times refer to the archive.'
+  drawCameraTimeline(alpha,paintOnly);return
+ }
+ if(tr&&ctx.canvas.width!==928){ctx.canvas.width=928;ctx.canvas.height=620}
+ ctx.fillStyle='#153e39';ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height)
+ // Keep extended HUD coordinates and focus rings visible beyond the goal lines.
+ if(tr){ctx.save();ctx.translate(44,38)}
+ ctx.strokeStyle='#54847a';ctx.lineWidth=2
+ ctx.strokeRect(2,2,836,540);ctx.strokeRect(420,2,0,540)
+ ctx.beginPath();ctx.arc(420,272,73,0,7);ctx.stroke()
+ for(const x of [2,706])ctx.strokeRect(x,111,132,322)
+ if(!tr){el('source').hidden=el('controls').hidden=true;el('detail').textContent='Opening radar unavailable. Only roster evidence is shown.';return}
+ const f=tr.frames[index], t=tr.start+index/tr.fps,display=interpolated(index,alpha)
+ if(!paintOnly){
+ drawScreen()
+ updateLog?.()
+ updateBall?.()
+ el('time').textContent=fmt(t);el('scrub').value=index
+ if(data.vod)el('source').href=href(t);else el('source').hidden=true
+ describeAnchors(index,display!==f)
+ el('gapCount').textContent=display===f?'':(display.team.length+display.other.length-f.team.length-f.other.length+(motion?.replacements?.[index]?.length||0))+' estimated player positions'+(motion?.ball_conflicts?.[index]?' · estimated ball (radar conflict)':display.ball&&!f.ball?' · estimated ball':'')
+ if(hudLossAt.has(index))el('gapCount').textContent+=' · '+hudLossAt.get(index)+' · no tracked radar markers'
+ }
+ paintLanes?.(alpha)
+ paintRunners?.(alpha)
+ const point=(x,y)=>[(x-14)*840/194,(y-11)*544/106]
+ const active=focus>0&&f.team.find(p=>p[0]===focus)
+ if(active){
+   // Mark observed samples only. No interpolation over occlusions.
+   for(let j=Math.max(0,index-Math.round(2*tr.fps));j<index;j++){
+     const q=tr.frames[j].team.find(p=>p[0]===focus&&p[3]===active[3])
+     if(!q)continue
+     ctx.fillStyle=tint[focus];ctx.globalAlpha=.25+.6*(1-(index-j)/(2*tr.fps))
+     ctx.beginPath();ctx.arc(...point(q[1],q[2]),5,0,7);ctx.fill()
+   }
+   ctx.globalAlpha=1
+ }
+ if(!focus&&logOpponent!=null&&logSymbol){
+   const us=display.team.find(p=>p[0]===logSymbol)
+   const them=display.other.find(p=>p[2]===logOpponent)
+   if(us&&them){
+     ctx.save();ctx.strokeStyle='#ffce31';ctx.lineWidth=3
+     ctx.beginPath();ctx.moveTo(...point(us[1],us[2]));ctx.lineTo(...point(them[0],them[1]));ctx.stroke()
+     ctx.beginPath();ctx.arc(...point(them[0],them[1]),17,0,7);ctx.stroke();ctx.restore()
+   }
+ }
+ ctx.strokeStyle='#0c1524'
+ for(const dot of display.other.concat(display.other.entering||[])){
+   const [x,y,id]=dot
+   ctx.setLineDash(f.other.some(p=>p[2]===id)?[]:[4,3])
+   ctx.globalAlpha=(focus&&focus!==-id?.35:1)*(dot.opacity??1)
+   let [u,v]=point(x,y);ctx.fillStyle='#e6ebf5';ctx.beginPath()
+   if(inverted){ctx.arc(u,v,10,0,7);ctx.fillStyle='#445dea';ctx.strokeStyle='#e6ebf5'}
+   else{ctx.moveTo(u,v-10);ctx.lineTo(u+10,v+8);ctx.lineTo(u-10,v+8);ctx.closePath()}
+   ctx.fill();ctx.stroke()
+   if(focus===-id){
+     ctx.beginPath();ctx.arc(u,v,17,0,7);ctx.lineWidth=3;ctx.strokeStyle='#70e1b5';ctx.stroke()
+     ctx.lineWidth=2;ctx.strokeStyle='#0c1524'
+   }
+ }
+ const rejected=tr.rejected_tracks?.find(h=>h.symbol===focus&&h.left<index&&index<h.right)
+ if(rejected&&!el('smooth').checked){
+   const discarded=rejected.readings.find(([t])=>t===index)?.[1]
+   if(discarded){
+     const [u,v]=point(discarded[1],discarded[2])
+     ctx.save();ctx.globalAlpha=1;ctx.strokeStyle='#ff9868';ctx.lineWidth=3;ctx.setLineDash([])
+     ctx.beginPath();ctx.moveTo(u-8,v-8);ctx.lineTo(u+8,v+8);ctx.moveTo(u-8,v+8);ctx.lineTo(u+8,v-8);ctx.stroke()
+     ctx.restore()
+   }
+ }
+ ctx.font='600 15px Segoe UI';ctx.textAlign='center'
+ for(const dot of display.team.concat(display.team.entering||[])){
+   const [k,x,y]=dot
+   ctx.setLineDash(f.team.some(p=>p[0]===k)&&!(display!==f&&motion?.replacements?.[index]?.some(p=>p[0]===k))?[]:[4,3])
+   const [u,v]=point(x,y),role=slots.find(s=>s.symbol===k)?.role
+   ctx.globalAlpha=(focus&&focus!==k?.35:1)*(dot.opacity??1)
+   ctx.fillStyle=tint[k];ctx.beginPath()
+   const r=k===focus?15:10
+   if(inverted){ctx.moveTo(u,v-r);ctx.lineTo(u+r,v+r);ctx.lineTo(u-r,v+r);ctx.closePath()}
+   else ctx.arc(u,v,r,0,7)
+   ctx.fill()
+   ctx.strokeStyle=k===focus?'white':'#0c1524';ctx.stroke()
+   if(!focus&&logSymbol===k){
+     ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath()
+     ctx.arc(u,v,16,0,Math.PI*2);ctx.stroke();ctx.restore()
+   }
+   if(role){ctx.fillStyle='#fff';ctx.lineWidth=3;ctx.strokeStyle='#0c1524'
+     const a=Math.max(21,Math.min(819,u)),b=v<34?v+31:v-16
+     ctx.strokeText(role,a,b);ctx.fillText(role,a,b);ctx.lineWidth=2}
+ }
+ ctx.globalAlpha=1
+ ctx.setLineDash([])
+ const projected=focus>0&&!display.team.some(p=>p[0]===focus)&&projectedLocations.get(index+'-'+focus)
+ if(projected){
+    const [u,v]=point(...projected.point)
+    ctx.save();ctx.setLineDash([6,4]);ctx.lineWidth=4;ctx.strokeStyle=tint[focus]
+    ctx.beginPath();ctx.arc(u,v,17,0,Math.PI*2);ctx.stroke();ctx.restore()
+    ctx.fillStyle='#fff';ctx.fillText('?',u,v+5)
+ }
+ if(display.ball){let [u,v]=point(...display.ball);
+ if(!f.ball||(display!==f&&motion?.ball_conflicts?.[index])){ctx.save();ctx.setLineDash([4,3]);ctx.strokeStyle='#ffce31';ctx.beginPath();ctx.arc(u,v,14,0,7);ctx.stroke();ctx.restore()}ctx.fillStyle='#ffce31';ctx.fillRect(u-11,v-3,22,6);ctx.fillRect(u-3,v-11,6,22)}
+ ctx.restore()
+ const s=slots.find(s=>s.symbol===focus)||triangles.find(s=>s.track===-focus)
+ if(paintOnly)return
+ historyFor(s)
+ const seen=focus<0?f.other.find(p=>p[2]===-focus):f.team.find(p=>p[0]===focus)
+ updateReview(seen)
+ if(focus<0){
+   el('readout').textContent=data.clubs[1-tr.side]+' · '+s.role+' · '+(seen?(inverted?'Opening disc observed':'Opening triangle observed'):'No continuous link here')
+   el('detail').textContent='Opponent opening position only. The marker has no individual colour. The name is a VPG role suggestion.'
+ }else{
+ el('readout').textContent=f.team.length+(inverted?' triangles · ':' circles · ')+f.other.length+(inverted?' discs':' triangles')+(s?' · '+s.role+(seen?' observed · segment '+seen[3]:' unobserved'):'')
+ el('detail').textContent=s?s.role+' · '+tr.counts[data.labels[focus]]+' sampled sightings. '+(s.clear<2&&!checkedOpening(s)?'Weak kickoff evidence. Verify against the video.':'A repeated colour alone cannot confirm identity.'):''
+ }
+ if(focus>0&&!seen&&display.team.some(p=>p[0]===focus)){
+   const path=anchorsByFrame.get(index)?.find(w=>w.method==='camera marker path'&&w.key[0]===focus)
+   el('readout').textContent=(s?.role||data.labels[focus])+' · Estimated position · Replay only'
+   if(anchorsByFrame.get(index)?.some(w=>w.camera_match?.includes(index)&&w.key[0]===focus)){
+     el('detail').textContent='Overhead colour and camera feet corroborate this radar estimate. No action or rating credit.'
+   }
+   if(path){
+     const label=path.marked.includes(index)?'Overhead colour and camera feet':path.ticks.includes(index)?'Unmarked body between colour readings':'Interpolated between camera positions'
+     el('detail').textContent=label+'. Calibrated against opponents. No action or rating credit.'
+   }
+ }
+ if(projected){
+   el('readout').textContent=s.role+' · Camera estimate · Radar dot missing'
+   el('detail').textContent='Dashed circle from '+projected.anchors.length+' other colours in this frame. Excluded from observed positions and statistics.'
+ }
+ if(display!==f&&motion?.marker_conflicts?.[index]?.some(w=>w.symbol===focus)){
+   const changed=motion.replacements?.[index]?.some(p=>p[0]===focus)
+   el('readout').textContent=s.role+(changed?' · Conflicting marker · Motion estimate shown':' · Conflicting marker position · Inspect footage')
+   if(changed)el('detail').textContent='Turn off smoothing to see the original marker. This estimate has no effect on actions or ratings.'
+ }
+ if(data.disputed_tracks?.some(w=>w.symbol===focus&&w.first<=index&&index<=w.last)){
+   el('readout').textContent='Camera and radar disagree · Raw marker only · Player link withheld'
+ }
+ if(rejected){
+   el('readout').textContent=rejected.reason==='teammate'?'Original identity withheld · Teammate at this position':'Identity withheld · Impossible return trip'
+   el('detail').textContent='Raw comparison marks rejected detections with an orange cross. No player credit.'
+ }
+ const checked=seen&&checks.find(w=>w.track===focus&&w.start<=index&&index<=w.end)
+ if(checked)el('readout').textContent+=' · '+decisionText(checked)
+ if(seen&&tr.contact_windows?.some(w=>w.symbol===focus&&w.reads.some(p=>p[0]===index))){
+   el('readout').textContent+=' · Matching camera marker near ball'
+ }
+ Array.from(el('slots').rows).forEach((row,i)=>row.cells[0].firstChild.classList.toggle('selected',slots[i].symbol===focus))
+}
+/*ROLE_COVERAGE*/
+function mountTrajectoryChecks(){
+ if(!tr||!motion?.marker_conflicts)return
+ const name=k=>slots.find(s=>s.symbol===k)?.role||data.labels[k]
+ const roles=el('checkRole'),list=el('checkPath')
+ const windows=motion.spans.filter(s=>['colour peaks','paired radar edge','paired radar','camera marker path','joint camera radar','disc motion','sensor handoff','sparse colour motion','two-way motion','kickoff rings','camera curve','camera and disc centres','ball icon occlusion','camera during radar loss'].includes(s.method)).map(s=>({
+   k:s.key[0],start:s.left,end:s.right,curve:['camera curve','camera and disc centres','ball icon occlusion'].includes(s.method),blackout:s.method==='camera during radar loss',opening:s.method==='kickoff rings',short:s.method==='two-way motion',sparse:s.method==='sparse colour motion',disc:s.method==='colour peaks'||s.method==='disc motion'||s.method==='paired radar edge',handoff:s.method==='sensor handoff',joint:s.method==='joint camera radar',camera:s.method==='camera marker path'||!!s.camera_match,
+   count:s.last_fill==null?null:s.last_fill-s.first_fill+1,
+   note:s.method==='colour peaks'?s.ticks.length+' colour readings checked against '+s.colour_checks.length+' staggered radar positions. Estimated movement only. No player credit.':s.method==='paired radar edge'?s.ticks.length+' paired colour readings at a play boundary. '+(s.last_fill-s.first_fill+1-s.ticks.length)+' interpolated. Stops at the last supported position. No player credit.':s.method==='ball icon occlusion'?'Ball icon overlap. Path estimated from both radar endpoints and '+s.marked.length+' camera colour readings. No player credit.':
+        s.method==='camera and disc centres'?s.marked.length+' overhead colour readings checked against '+s.ticks.length+' paired disc centres. Radar colours uncertain. No player credit.':
+        s.method==='camera curve'?s.marked.length+' camera colour readings checked against '+s.ticks.length+' radar readings. Estimated movement only. No player credit.':
+        s.method==='camera during radar loss'?'The radar disappeared. The camera followed the body through the gap with '+s.marked.length+' overhead colour checks. No player credit.':
+        s.method==='kickoff rings'?s.ticks.length+' observed rings linked to the colour reveal. '+(s.right-s.left-s.ticks.length)+' estimated samples. No player credit.':s.method==='two-way motion'?(s.right-s.left-1)+' estimated samples between confirmed flanks. '+s.camera_checks.length+' camera checks and '+s.ticks.length+' radar checks inside the gap. No player credit.':s.method==='sparse colour motion'?s.ticks.length+' intermittent readings checked against '+s.regular.length+' regular radar samples and '+s.camera_checks.length+' camera sightings. Estimated movement only. No player credit.':s.method==='sensor handoff'?s.shared.length+' overlapping sightings link the overhead marker to the radar. '+(s.right-s.left-1-s.ticks.length)+' interpolated samples. No player credit.':s.method==='disc motion'?s.ticks.length+' paired disc centres between observed positions. '+(s.camera_match?.length?s.camera_match.length+' camera readings agree. ':'')+'Estimated movement only. No player credit.':s.method==='joint camera radar'?s.marked.length+' matching camera and radar samples. '+(s.colour_checks?.length?s.colour_checks.length+' resolved using another role visible elsewhere. ':'')+'Estimated movement only. No player credit.':s.camera_match?s.camera_match.length+' camera readings agree with the recovered radar path.':s.method==='camera marker path'?s.marked.length+' overhead colour readings. Camera movement estimate only.':
+        s.ticks.length+' supporting peaks. Estimated movement only.'
+ }))
+ windows.sort((a,b)=>(b.end-b.start)-(a.end-a.start))
+ for(const [t,issues] of Object.entries(motion.marker_conflicts)){
+   for(const p of issues)windows.push({k:p.symbol,start:p.start,end:p.end,issue:+t,
+     changed:motion.replacements?.[t]?.some(q=>q[0]===p.symbol),
+     note:'Conflicting position · '+p.separation_m+' m apart. '+(motion.replacements?.[t]?.some(q=>q[0]===p.symbol)?
+       'Replay uses surrounding motion. Replay raw shows the saved observation.':'The original observation remains visible.')})
+ }
+ for(const h of tr.rejected_tracks||[])windows.push({k:h.symbol,start:h.left,end:h.right,issue:h.readings[0][0],
+    note:h.reason==='teammate'?h.readings.length+' readings withheld. The camera places '+name(h.other)+' here and '+name(h.symbol)+' elsewhere. Compare raw to inspect the orange crosses.':h.readings.length+' readings rejected. The player could not reach this marker and return in time. Compare raw to inspect the orange crosses.'})
+ const gaps=motion.unresolved||[]
+ const reasons={
+   disputed:'Camera and radar disagree on the player.',
+   jump:'The endpoints are too far apart for continuous running.',
+   multiple:'Several markers of this colour could fit the movement.',
+   partial:'Some colour readings fit, but they do not establish a continuous path.',
+   absent:'No strong colour reading fits both endpoints.'
+ }
+ for(const g of gaps)windows.push({gap:true,k:g.symbol,start:g.left,end:g.right,
+    note:reasons[g.reason]+' '+g.reachable+' of '+(g.right-g.left-1)+' missing samples have a reachable marker. Endpoints are '+g.metres+' m apart. No player credit.'})
+ if(!windows.length)return
+ if(windows.some(w=>!w.gap&&w.issue==null))roles.add(new Option('All recovered paths','all'))
+ if(gaps.length){
+   roles.add(new Option('Unresolved gaps · '+gaps.length,'gaps'))
+   for(const k of new Set(gaps.map(g=>g.symbol))){
+     roles.add(new Option(name(k)+' gaps · '+gaps.filter(g=>g.symbol===k).length,'gap-'+k))
+   }
+ }
+ if(windows.some(w=>w.curve))roles.add(new Option('Camera paths checked by radar','curve'))
+ if(windows.some(w=>w.blackout))roles.add(new Option('Camera during radar loss','blackout'))
+ if(windows.some(w=>w.handoff))roles.add(new Option('Camera to radar handoffs','handoff'))
+ if(windows.some(w=>w.opening))roles.add(new Option('Kickoff rings','opening'))
+ if(windows.some(w=>w.short))roles.add(new Option('Short gaps','short'))
+ if(windows.some(w=>w.sparse))roles.add(new Option('Intermittent colour readings','sparse'))
+ if(windows.some(w=>w.disc))roles.add(new Option('Motion through colour fades','disc'))
+ if(windows.some(w=>w.joint))roles.add(new Option('Camera and radar together','joint'))
+ if(windows.some(w=>w.camera))roles.add(new Option('Camera paths','camera'))
+ roles.add(new Option('Conflicting markers','issues'))
+ if(windows.some(w=>w.changed))roles.add(new Option('Motion corrections','changed'))
+ for(const k of new Set(windows.filter(w=>!w.gap&&w.issue==null).map(w=>w.k)))roles.add(new Option(name(k),String(k)))
+ let choices=[]
+ function show(play,raw){
+   const w=choices[+list.value]
+   if(!w)return
+   const start=Math.max(0,w.start-tr.fps),end=Math.min(tr.frames.length-1,w.end+tr.fps)
+   el('checkSource').hidden=!data.vod
+   if(data.vod)el('checkSource').href=href(tr.start+start/tr.fps)
+   el('checkNote').textContent=w.note
+   if(play==null)return
+   focus=w.k
+   stop()
+   el('smooth').checked=!raw
+   if(play)replaySpan({start,end})
+   else move(w.gap||w.curve||w.blackout||w.joint||w.opening||w.short||w.sparse||w.disc||w.handoff?Math.floor((w.start+w.end)/2):w.issue??w.start)
+ }
+ function select(jump){
+   choices=windows.filter(w=>w.gap?roles.value==='gaps'||roles.value==='gap-'+w.k:roles.value==='curve'?w.curve:roles.value==='blackout'?w.blackout:roles.value==='opening'?w.opening:roles.value==='short'?w.short:roles.value==='sparse'?w.sparse:roles.value==='handoff'?w.handoff:roles.value==='disc'?w.disc:roles.value==='joint'?w.joint:roles.value==='camera'?w.camera:roles.value==='changed'?w.changed:roles.value==='issues'?w.issue!=null:
+      w.issue==null&&(roles.value==='all'||w.k===+roles.value))
+   list.replaceChildren()
+   for(const w of choices)list.add(new Option(name(w.k)+' · '+fmt(tr.start+(w.issue??w.start)/tr.fps)+
+       (w.issue==null?' · '+((w.count??(w.end-w.start-1))/tr.fps).toFixed(2)+' s':''),String(list.length)))
+   show(jump?false:null,false)
+ }
+ roles.onchange=()=>select(true)
+ list.onchange=()=>show(false,false)
+ el('reviewPath').onclick=()=>show(true,false)
+ el('comparePath').onclick=()=>show(true,true)
+ el('trajectoryTools').hidden=false
+ select(false)
+}
+mountTrajectoryChecks()
+function move(i){index=Math.max(0,Math.min(timeline.frames.length-1,Math.round(i)));draw()}
+function stop(){cancelAnimationFrame(timer);timer=0;el('play').textContent='Play'}
+function animate(end,speed){
+ let last=performance.now(),fraction=0
+ end=Math.min(end,timeline.frames.length-1)
+ function advance(now){
+   fraction+=Math.max(0,now-last)*timeline.fps*(speed||Number(el('speed').value))/1000
+   last=now
+   const whole=Math.floor(fraction)
+   fraction-=whole
+   if(index+whole>=end){stop();move(end);return}
+   index+=whole
+   if(whole||solo||motion&&el('smooth').checked||fallback&&el('cameraSmooth').checked)draw(fraction,!whole)
+   timer=requestAnimationFrame(advance)
+ }
+ timer=requestAnimationFrame(advance)
+}
+if(timeline){
+ el('scrub').max=timeline.frames.length-1
+ el('scrub').oninput=e=>{stop();move(+e.target.value)}
+ el('play').onclick=()=>{if(timer)return stop();if(index===timeline.frames.length-1)move(0);el('play').textContent='Pause'
+ animate(timeline.frames.length-1)}
+ el('back').onclick=()=>{stop();move(index-5*timeline.fps)};el('next').onclick=()=>{stop();move(index+5*timeline.fps)}
+}
+if(tr){
+ el('opening').onclick=()=>move((tr.opening_s-tr.start)*tr.fps)
+ el('all').onclick=()=>{stop();focus=0;draw()}
+ el('sighting').onclick=()=>{stop();for(let n=1;n<tr.frames.length;n++){
+   const j=(index+n)%tr.frames.length
+   if(focus<0?tr.frames[j].other.some(p=>p[2]===-focus):tr.frames[j].team.some(p=>!focus||p[0]===focus)){move(j);return}
+ }}
+ index=tr.frames.findIndex(f=>f.team.length>=8)
+ if(index<0)index=0
+}
+/*SOLO_RADAR*/
+/*BALL_TIMELINE*/
+var updateBall=mountBallTimeline()
+/*EXCHANGE_REVIEW*/
+mountExchanges()
+/*PLAYER_LOG*/
+var logSymbol=0,logOpponent=null
+/*LANE_REVIEW*/
+/*RUNNER_REVIEW*/
+var paintLanes=mountLanes()
+var paintRunners=mountRunners()
+var updateLog=mountPlayerLog()
+draw()
+</script></html>

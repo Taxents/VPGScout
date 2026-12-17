@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "positions": {
+    "GK": "GK",
+    "CB": "CB", "LCB": "CB", "RCB": "CB", "CCB": "CB", "WCB": "CB", "CB4": "CB", "SW": "CB",
+    "FB": "FB", "LB": "FB", "RB": "FB",
+    "WB": "WB", "LWB": "WB", "RWB": "WB",
+    "CDM": "CDM", "DM": "CDM", "LDM": "CDM", "RDM": "CDM", "LCDM": "CDM", "RCDM": "CDM",
+    "CM": "CM", "RCM": "CM", "LCM": "CM",
+    "CAM": "CAM", "LAM": "CAM", "RAM": "CAM", "LCAM": "CAM", "RCAM": "CAM",
+    "WM": "WM", "LM": "WM", "RM": "WM",
+    "W": "W", "LW": "W", "RW": "W",
+    "FW": "FW", "LF": "FW", "RF": "FW", "CF": "FW",
+    "ST": "ST", "LS": "ST", "RS": "ST", "LST": "ST", "RST": "ST"
+  },
+  "leagues": [
+    ["Esports-Premier-PS5","EU Esports Premier","EU",1,1,"EU EP"],
+    ["Elite-Pro","EU Elite Pro","EU",2,0.94,"EU Elite Pro"],
+    ["Elite-A","EU Elite A","EU",3,0.89,"EU Elite A"],
+    ["Elite-B","EU Elite B","EU",3,0.88,"EU Elite B"],
+    ["Elite-C","EU Elite C","EU",3,0.87,"EU Elite C"],
+    ["English-Premier-CP","UK Premier","UK",2,0.91,"UK Prem"],
+    ["English-Championship-A","UK Elite","UK",3,0.85,"UK Elite"],
+    ["Championship-A","EU Championship A","EU",4,0.78,"EU Champ A"],
+    ["Championship-B","EU Championship B","EU",4,0.76,"EU Champ B"],
+    ["English-Championship-B","UK Championship","UK",4,0.74,"UK Champ"]
+  ]
+}

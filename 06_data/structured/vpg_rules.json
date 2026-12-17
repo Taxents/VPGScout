@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.0",
+  "updated_utc": "2026-12-07",
+  "game_version": {
+    "title": "EA SPORTS FC 27",
+    "title_update": "TU 1.3.0 (2026-11-26)",
+    "clubs_season": "Season 3 (2026-12-03)",
+    "max_archetype_level": 70,
+    "total_ap": 1869,
+    "playstyle_slots": {
+      "plus": 2,
+      "silver": 4
+    },
+    "mastery_bonuses": {
+      "level_30": "+2 permanent cross-archetype",
+      "level_55": "+1 extra permanent cross-archetype"
+    }
+  },
+  "universal_vpg_constraints": {
+    "players_per_side": 11,
+    "ai_outfielders": 0,
+    "human_gk_required": true,
+    "substitutions_allowed": 0,
+    "archetype_amps_allowed": false,
+    "max_outfield_height_imperial": "6'3\"",
+    "max_outfield_height_cm": 190,
+    "max_gk_height_imperial": "6'6\"",
+    "max_gk_height_cm": 198,
+    "competitive_preset_required": true
+  },
+  "tier_rulesets": {
+    "esports_premier": {
+      "leagues": ["Esports-Premier-PS5"],
+      "tier": "Tier 1",
+      "banned_playstyles_count": 6,
+      "banned_playstyles": [
+        "Rapid",
+        "Quick Step",
+        "Bruiser",
+        "Aerial Fortress",
+        "Anticipate",
+        "1v1 Close Down"
+      ],
+      "legal_notable_exceptions": [],
+      "anti_cheat_pc": "SkedAC required"
+    },
+    "elite_and_uk_higher": {
+      "leagues": ["Elite-Pro", "Elite-A", "Elite-B", "Elite-C", "English-Premier-CP", "English-Championship-A"],
+      "tier": "Tier 2 / UK Higher",
+      "banned_playstyles_count": 4,
+      "banned_playstyles": [
+        "Rapid",
+        "Quick Step",
+        "Bruiser",
+        "Aerial Fortress"
+      ],
+      "legal_notable_exceptions": [
+        "Anticipate (enables Progressor CCB)",
+        "1v1 Close Down (enables GK silver slot)"
+      ]
+    },
+    "championship_and_lower": {
+      "leagues": ["Championship A/B", "UK Championship"],
+      "tier": "Tier 3+",
+      "banned_playstyles_count": 0,
+      "banned_playstyles": []
+    }
+  },
+  "tu_1_3_0_mechanical_deltas": [
+    "Shorter defenders can no longer easily body-bump taller/heavier players off the ball from behind",
+    "Taller-player LS dribbling, trapping, and skill agility buffed on PC/PS5/XSX",
+    "Human GK near-post and extreme-angle angle-holding buffed; tight-angle shot error increased",
+    "Interception reach reduced on low defensive attributes; cleaner post-interception ball control",
+    "Right-stick flick spam nerfed (slower exit speed, weaker sequential flicks)",
+    "Reduced soft box side-barge penalties"
+  ]
+}

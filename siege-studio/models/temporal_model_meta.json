@@ -1,0 +1,27 @@
+{
+  "model_name": "VPG-TemporalNet v2 (Focal-BiGRU+CNN)",
+  "checkpoint": "C:\\Users\\taxen\\Documents\\FC 27 RESEARCH\\fc27_cv_analytics\\weights\\temporal_action_net.pt",
+  "device": "cuda",
+  "gpu_name": "NVIDIA GeForce RTX 4070 Ti",
+  "total_samples": 45,
+  "train_samples": 36,
+  "val_samples": 9,
+  "epochs": 35,
+  "final_train_loss": 1.1044,
+  "best_val_action_acc": 0.4444,
+  "best_val_macro_f1": 0.1818,
+  "val_first_time_acc": 1.0,
+  "class_counts": {
+    "PASS_GROUND": 18,
+    "PASS_DRIVEN": 1,
+    "PASS_TIKI_TAKA": 2,
+    "PASS_THROUGH": 13,
+    "PASS_PRECISION": 1,
+    "PASS_LOB_SWITCH": 2,
+    "CROSS_HIGH": 1,
+    "CROSS_LOW_CUTBACK": 1,
+    "SHOT_LACED": 5,
+    "SHOT_LOW_DRIVEN": 1
+  },
+  "trained_utc": "2026-12-10T22:56:35+00:00"
+}

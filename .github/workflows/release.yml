@@ -1,0 +1,125 @@
+# Builds a VPGScout release when a version tag (vX.Y.Z) is pushed:
+#   - vpgscout.update (vpgscout.exe under a name nobody accidentally runs from Downloads)
+#   - vpgscout.update.minisig (Ed25519 minisign signature with versioned trusted comment)
+#   - vpgscout.update.sha256 (SHA-256 hex digest)
+#   - VPGScoutSetup.exe (Inno Setup installer for new users)
+#
+# Security isolation (modeled on Ember):
+#   - `build` job has `contents: read` only, builds & signs artifacts, uploads them.
+#   - `publish` job has `contents: write` only, runs zero project code, creates the GitHub release.
+#
+# Required repository secret:
+#   MINISIGN_SECRET_KEY  Full contents of the minisign secret key file (`minisign -G -W`).
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  MINISIGN_URL: https://github.com/jedisct1/minisign/releases/download/0.12/minisign-0.12-win64.zip
+  MINISIGN_SHA256: 37b600344e20c19314b2e82813db2bfdcc408b77b876f7727889dbd46d539479
+  INNO_VERSION: 6.7.1
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: siege-studio -> target
+
+      - name: Check tag matches Cargo.toml version
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          $v = (Select-String -Path siege-studio/Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ("v$v" -ne "$env:TAG") { throw "tag $env:TAG but siege-studio/Cargo.toml says $v" }
+
+      - name: Build release binary
+        working-directory: siege-studio
+        run: cargo build --release
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item siege-studio/target/release/siege-studio.exe out/VPGScout.exe
+          Copy-Item out/VPGScout.exe out/vpgscout.update
+          (Get-FileHash out/vpgscout.update -Algorithm SHA256).Hash.ToLower() | Set-Content out/vpgscout.update.sha256 -NoNewline -Encoding ascii
+
+      - name: Sign with minisign
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: |
+          if (-not $env:MINISIGN_SECRET_KEY) { throw "MINISIGN_SECRET_KEY secret is not set" }
+          Invoke-WebRequest $env:MINISIGN_URL -OutFile "$env:RUNNER_TEMP\minisign.zip"
+          $got = (Get-FileHash "$env:RUNNER_TEMP\minisign.zip" -Algorithm SHA256).Hash.ToLower()
+          if ($got -ne $env:MINISIGN_SHA256) { throw "minisign download hash $got doesn't match" }
+          Expand-Archive "$env:RUNNER_TEMP\minisign.zip" "$env:RUNNER_TEMP\minisign" -Force
+          $minisign = "$env:RUNNER_TEMP\minisign\minisign-win64\x86_64\minisign.exe"
+          $key = "$env:RUNNER_TEMP\vpgscout.key"
+          Set-Content -Path $key -Value $env:MINISIGN_SECRET_KEY -Encoding ascii
+          try {
+            $v = "$env:TAG".TrimStart('v')
+            & $minisign -S -s $key -m out/vpgscout.update -x out/vpgscout.update.minisig -t "version:$v file:vpgscout.update"
+            if ($LASTEXITCODE -ne 0) { throw "minisign failed ($LASTEXITCODE)" }
+          } finally {
+            Remove-Item $key -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Build Windows installer
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          choco install innosetup --version=$env:INNO_VERSION --allow-downgrade -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "installing Inno Setup $env:INNO_VERSION failed" }
+          $iscc = Get-ChildItem "C:\Program Files*\Inno Setup 6\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $iscc) { throw "ISCC.exe not found" }
+          $v = "$env:TAG".TrimStart('v')
+          & $iscc.FullName "/DAppVersion=$v" "/DExePath=$PWD\out\VPGScout.exe" "/O$PWD\out" installer\vpgscout.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed ($LASTEXITCODE)" }
+          if (-not (Test-Path out/VPGScoutSetup.exe)) { throw "VPGScoutSetup.exe was not produced" }
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release
+          path: out/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release
+          path: out
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" out/VPGScoutSetup.exe out/vpgscout.update out/vpgscout.update.minisig out/vpgscout.update.sha256 \
+            --title "VPGScout $TAG" \
+            --generate-notes \
+            --notes "**Download VPGScoutSetup.exe** to install VPGScout. The \`vpgscout.update\` files are signed assets used by the in-app auto-updater."

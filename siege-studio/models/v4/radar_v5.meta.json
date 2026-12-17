@@ -1,0 +1,13 @@
+{
+  "model": "RadarNet-v5 (5-frame spatio-temporal)",
+  "device": "cuda",
+  "train_clips": 2400,
+  "val_clips": 400,
+  "epochs": 12,
+  "val_loss": 0.00278,
+  "val_precision": 0.5443,
+  "val_recall": 0.9794,
+  "val_f1": 0.6997,
+  "corner_mae_px": 1.17,
+  "elapsed_sec": 46.4
+}

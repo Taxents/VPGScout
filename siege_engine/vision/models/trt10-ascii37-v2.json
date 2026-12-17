@@ -1,0 +1,65 @@
+{
+  "evaluation": "c991db9bc7103d866d4cbccd3a3b1d52c1427c3df0d43d85457e41e0b300b80e",
+  "files": {
+    "ascii37-02.json": "abe2d9576a54e74a64f2e87ebd454076d0ab65be4250c0b3d9be9b39aecdc04c",
+    "ascii37-02.pt": "8d8d7768ca3a487d40bc53affa7fa10b2c2ca8eab159152fa24b91edb3fc02f0",
+    "ascii37-04.json": "89285aa3d8174bb364954b37e78c1b89ab31b3560c0c640720ae501220f51684",
+    "ascii37-04.pt": "132f47ed3cb6df68559f12d93ce74c230dabb37813ad9564e7283f6d47f9a66c",
+    "ascii37-plan02-trt10/192x32.engine": "fd6aaf85326ee9481047922082c07d500764319ef9daa7864559d1b2f5027924",
+    "ascii37-plan02-trt10/ascii37-crnn-v1.onnx": "8169e3e927e999cc11a31b774c02f0e4d02a7ebdd89c51959170431603db86ad",
+    "ascii37-plan02-trt10/manifest.json": "ed29cd2d006f1b8e39d8f305b9afdf2fc6e253356149ff55b78f52a1c276448d",
+    "ascii37-plan04-trt10/192x32.engine": "f5fba509413c75fedafb6bedbb153caf1b169dea6f300f18dc8fbe8db4bdeb9e",
+    "ascii37-plan04-trt10/ascii37-crnn-v1.onnx": "2892b56af04cccc5fdd17baaff381994870a4c46f454a99cd390fd6fb82cf8e6",
+    "ascii37-plan04-trt10/manifest.json": "72b98915c6eee611e02603c68397f9e4e8516c7d64455b5c3615b6cf1dbea5c7",
+    "studio_trt10.dll": "c9e100776fbb053c54130ba0db19ea2f1766d0253e189435a261aab1c74a47ef"
+  },
+  "gpu": "NVIDIA GeForce RTX 4070 Ti",
+  "plans": {
+    "ball-dark-v1-327f624d488dbd9c": {
+      "1280x720.engine": "07fc1be026bd0f866dbbba0e1fbb4841728adf6e3b702986f71d4994fabd7bf4",
+      "160x160.engine": "50f578624ed8227ce2b4d7cc9efc0f4f5f1d80dae580abe9d9f88913d9ed654b",
+      "960x540.engine": "96bd2fc7011456f7f993a573239b4b9069f5237330d09dd532c0fbb20f5a4011",
+      "accuracy.json": "9b4dfb498ca75a6fb9cc4525201904928b35aca46b8dcdeb456a0dac0d04dbc9",
+      "manifest.json": "03ff06163bdaa43f17f26a62517b417a8fe7592fa12cc26a9d4e7ae99a148336"
+    },
+    "ball-motion-v1-14455630dbcca95f": {
+      "1280x720.engine": "4783b672e1d6499f852cf0d1ed290aa4ec59fb73973edcdf922e6451c0ddfa93",
+      "160x160.engine": "57a64f0790cef30b82eb5114382cb5cf6ea9e33baf361dcbd2ac7bf194673b20",
+      "960x540.engine": "650e5352781e560d36af0fa2774a0bfa9217ceb70e8a824fc7a74fc5c4ee267c",
+      "accuracy.json": "b7e4e8f7098a86ece212bb24197da7e6fe2504cfe81371aed3024206b6bc20fc",
+      "manifest.json": "dd2920a961b7e30f8c82aa1fe774235755a0ea0ac18f76549e9257688edca2c9"
+    },
+    "camera-players-v1-fa0f3f2b434c01e7": {
+      "384x384.engine": "fe0ac849c36222adaec9d8c37a515e44e54b3657f131bd8e361ee93c01b43c58",
+      "960x540.engine": "60a3b073314c3a9c80b09cc120185d75e61dfb2cc0a1eac6319bd69b5dffb74c",
+      "accuracy.json": "55fb4d222d6906128413486208c2ec5b0333b81a08916af5ad39b474cf547001",
+      "manifest.json": "e2d9a55d70ca64d4752b5c4258766963d119f2eb3a12c1f5e0143ddcc18b0db8"
+    },
+    "flat-radar-v2-91827fe58a6d9bd8": {
+      "224x128.engine": "134f234d83a593bf02fd2e8486d09f1485f67bd40f9ddb29e28231e631dfe8fe",
+      "accuracy.json": "1a9676a207c42b8ad67a1c333989e886cb11ad42ef61f486df8398bf9425f46d",
+      "manifest.json": "d39f0e2abb43daf5449a3f8597485f49b496f583445d7ef425528a97e11a5209"
+    },
+    "recovery-discs-v1-6538d4aa31d1e37f": {
+      "224x128.engine": "86d3feaabc229e62bf57f230fa26ef9fec2084ae4705f26eabb2e5766d42c4d7",
+      "accuracy.json": "6e0091ae9088520d0403168691e73565d2cd9d1f4ed022374ffe39a08b07402f",
+      "manifest.json": "a0c42f0ceaa214953cf3f67ac7bf34aba23a5279500c04823c79fb742caff14b"
+    },
+    "recovery-triangles-v1-15440fc874c963a1": {
+      "224x128.engine": "1be8471dd357daa47ae7ae32a39782e0e1a4f91b80c5aebd3ce5847ce57c1780",
+      "accuracy.json": "3afe1ca08c22f816dfdf1debbc4413d602c9a27c86b8a7321aa29149084111dc",
+      "manifest.json": "02bc2653aafa612c9fa255123693458bc506126c1db33fe723a0640ac3d69b1d"
+    },
+    "recovery-white-v1-86fe9c7838b754a7": {
+      "224x128.engine": "0e25963c1ecc12496b3ba3c75e8478f350936bf4881b2a028fc043afffa8a58e",
+      "accuracy.json": "e2caefa94df62d5ea2d1ae864c2635a74baa64e6032965789b9936708c908cce",
+      "manifest.json": "4bb18e78750f29b69450ce3677202fc7b75dc996b4ba498897eb8ea3719c8bd9"
+    }
+  },
+  "profile": "tensorrt10-abi2",
+  "reader": "04_02",
+  "runtime": "10.16.1.11",
+  "sm": 89,
+  "torch": "2.11.0+cu128",
+  "version": 1
+}

@@ -1,0 +1,68 @@
+# Build artifacts & compiled binaries
+/siege-studio/target/
+/siege-studio/dist/
+/siege-studio/runtime/
+/siege-studio/backups/
+/siege-studio/validation/
+/siege-studio/preview-v3/
+/siege-studio/v3/
+/out/
+
+# Local archives, clips, legacy experiments & large binaries
+/archive/
+/ACG-DP video clips/
+/fc27_cv_analytics/
+/siege-site-refresh/
+/.agents/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite.*
+*.db
+*.db-wal
+*.db-shm
+*.npz
+*.mp4
+*.mkv
+*.ts
+*.mov
+*.flv
+*.pt
+*.pth
+*.onnx
+*.engine
+*.trt
+*.exe
+*.dll
+*.pyd
+*.so
+*.log
+
+# Python caches & virtualenvs
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# Cloud Worker local state & secrets (NEVER commit secrets or signing keys!)
+/cloud/worker/node_modules/
+/cloud/worker/.wrangler/
+.env
+.env.*
+secrets.toml
+*.key
+*.pem
+*.minisig
+
+# OS / IDE clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Raw large API dumps
+06_data/vpg_api/raw/

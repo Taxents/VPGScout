@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Siege Studio · Independent action review</title>
+<style>
+:root{color-scheme:dark;--text:#eef5fa;--muted:#aec3d0;--accent:#77e6c6;--surface:#17232e;--edge:#344753;--gold:#ffcf80}
+*{box-sizing:border-box}body{max-width:1160px;margin:0 auto;background:#0e161e;color:var(--text);font:15px/1.5 "Segoe UI",sans-serif;padding:24px}
+h1,h2,p{margin:0}h1{font-size:25px}h2{font-size:19px}small,.sub,summary{color:var(--muted)}
+a,b{color:var(--accent);font-weight:600}button,select,input{font:inherit;background:#1a2935;color:inherit;width:auto;min-width:0;max-width:100%;border:1px solid #3b5060;border-radius:6px;min-height:37px;padding:6px 10px}
+button,a,summary,select{cursor:pointer}button:disabled{opacity:.42;cursor:default}
+button:hover:enabled,select:hover:enabled{background:#263e4d;border-color:#587c8d}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}input[type=checkbox]{min-height:0;accent-color:var(--accent)}
+.controls,.nav,.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.nav,.bar{justify-content:space-between}.panel{padding:18px;border:1px solid var(--edge);background:var(--surface);border-radius:11px;margin:16px 0}
+.panel p{margin-block:9px}.main{background:#15584e;color:#b8ffed;border-color:#327b6e}
+#status{color:var(--gold);min-height:24px;margin-top:8px}#count,#range{font-variant-numeric:tabular-nums}
+.event,.blocked{display:grid;grid-template-columns:78px 1.2fr 1.1fr 1.65fr 1.65fr 1.05fr auto;align-items:end;gap:8px;border-top:1px solid var(--edge);padding:11px 0}
+.event label,.blocked label{font-size:13px;color:var(--muted);min-width:0}
+.event select,.event input,.blocked input{width:100%;margin-top:5px;color:var(--text);font-size:14px}
+.blocked{grid-template-columns:160px 160px auto;justify-content:start}
+#votes{overflow-wrap:anywhere}#votes>div{border-top:1px solid var(--edge);padding:8px 0}
+#votes p{font-size:14px}#task{font-weight:600}#finish{background:#10232b}
+#range{font-size:20px;font-weight:650}summary{font-weight:600}#queue{max-width:155px}
+@media(max-width:940px){.event{grid-template-columns:1fr 1.5fr 1.5fr}.event button{grid-column:3}}
+@media(max-width:610px){body{padding:12px}.panel{padding:13px}.event,.blocked,.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.event button{grid-column:auto}.controls label,#send{grid-column:1/-1}.controls input{width:100%}h1{font-size:21px}}
+</style>
+<body>
+<header class="bar"><b>SIEGE　/　STUDIO</b><span id="count"></span></header>
+<h1 id="title">Independent action review</h1>
+<p class="sub">FC 27 Clubs · 11v11 · Original broadcast</p>
+<div class="panel controls">
+ <label>Reviewer <input id="reviewer" maxlength="100" placeholder="Your name or ID"></label>
+ <button id="load">Import my draft</button><input id="file" type="file" accept=".json,application/json" hidden>
+ <button id="save">Export draft</button><button id="send" class="main">Export completed review</button>
+</div>
+<details open><summary>Review protocol</summary>
+ <p>Watch the original motion, including a few seconds of context on both sides. Log each new controlled possession by a different player. Use the first secure touch inside the displayed time range. Exclude restarts with no preceding control, loose deflections and continuations by the same player.</p>
+ <p>The team is the releasing side. A transfer ends with a teammate. A change ends with an opponent. Enter seconds from the start of this window. Timing is rounded to the nearest sixth of a second. Leave either person unknown unless you can independently identify the account.</p>
+ <p>Exclude periods when cuts, replays or occlusions prevent judging control. Uncertain identity alone does not hide a change. A visible period with zero exchanges stays empty. Export a draft before closing. Nothing is sent to the server.</p>
+</details>
+<div id="status" role="status"></div>
+<main class="panel">
+ <div class="nav"><button id="prev">‹ Previous</button><select id="queue" aria-label="Period"></select>
+  <span id="task"></span><button id="next">Next ›</button></div>
+ <div class="panel" id="finish">
+  <h2 id="match"></h2>
+  <div class="bar"><span id="range"></span><a id="open" target="_blank" rel="noopener noreferrer">Open original with 3 s of context ↗</a></div>
+  <p class="sub" id="period"></p>
+ </div>
+ <div id="votes" hidden></div>
+ <div class="bar"><h2>Changes of control</h2><button id="add">+ Exchange</button></div>
+ <div id="events"></div>
+ <div class="bar"><h2>Hidden time</h2><button id="gap">+ Interval</button></div>
+ <div id="gaps"></div>
+ <p><label><input id="motion" type="checkbox"> I reviewed this period in the original footage in motion.</label></p>
+ <button id="done" class="main">Confirm record and continue</button>
+</main>
+<script>
+'use strict'
+const pack=__BUNDLE__, $=k=>document.getElementById(k)
+let index=0, reviews={}
+const task=()=>pack.tasks[index],current=()=>reviews[task().code]??=( {full_motion:false,complete:false,events:[],hidden:[]} )
+const status=message=>{$('status').textContent=message}
+const fmt=t=>[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(n=>String(n).padStart(2,'0')).join(':')
+const known=(name,side)=>name?task().roster[name]?.side===side:name===null
+const labels={transfer:'Transfer',change:'Change of side'}
+const difficulty=['ordinary','contest','flight','restart','deflection','cut','other']
+const other=side=>side==='home'?'away':'home'
+const target=r=>r.outcome==='change'?other(r.team):r.team
+const sec=t=>Number((t/6).toFixed(2))
+function text(parent,tag,value,cls){
+ const node=document.createElement(tag);node.textContent=value??'';parent.append(node)
+ if(cls)node.className=cls
+ return node
+}
+function progress(){
+ const done=pack.tasks.filter(t=>reviews[t.code]?.complete).length
+ $('count').textContent=done+' / '+pack.tasks.length+' complete'
+ $('send').disabled=done!==pack.tasks.length
+ $('done').disabled=!current().full_motion
+ $('queue').replaceChildren()
+ pack.tasks.forEach((t,i)=>$('queue').add(new Option((reviews[t.code]?.complete?'✓ ':'')+'Period '+(i+1),i)))
+ $('queue').value=index
+}
+function dirty(){
+ current().complete=false;status('');progress()
+}
+function numeric(root,title,t,update){
+ const node=text(text(root,'label',title),'input')
+ node.type='number';node.step='any';node.min=0;node.max=task().duration;node.value=t==null?'':sec(t)
+ node.oninput=()=>{update(node.value===''?null:Math.round(Number(node.value)*6));dirty()}
+ node.onblur=()=>{if(node.value!=='')node.value=sec(Math.round(Number(node.value)*6))}
+}
+function choice(root,title,options,value,update){
+ const node=text(text(root,'label',title),'select')
+ for(const [k,v] of options)node.add(new Option(v,k))
+ node.value=value??''
+ node.onchange=()=>{update(node.value);dirty()}
+ return node
+}
+function redraw(){
+ const box=$('events'),gaps=$('gaps')
+ box.replaceChildren();gaps.replaceChildren()
+ const r=current(),t=task()
+ if(!r.events.length)text(box,'p','No exchanges entered.','sub')
+ if(!r.hidden.length)text(gaps,'p','No hidden intervals entered.','sub')
+ for(const [i,e] of r.events.entries()){
+  const row=text(box,'div','','event')
+  numeric(row,'At (s)',e.tick,v=>e.tick=v)
+  choice(row,'Releasing team',[['','Choose'],['home',t.clubs[0]],['away',t.clubs[1]]],e.team,v=>{e.team=v;e.actor=e.receiver=null;redraw()})
+  choice(row,'Outcome',[['','Choose'],...Object.entries(labels)],e.outcome,v=>{e.outcome=v;e.receiver=null;redraw()})
+  for(const [key,label,side] of [['actor','Releasing player',e.team],['receiver','New controller',e.outcome&&e.team?target(e):'']]){
+   const roster=Object.entries(t.roster).filter(([uid,p])=>p.side===side).sort((a,b)=>a[1].name.localeCompare(b[1].name))
+   const options=roster.map(([uid,p])=>[uid,p.name+' · '+p.position+' · '+uid])
+   choice(row,label,[['','Unknown'],...options],e[key],v=>e[key]=v?+v:null).disabled=!side
+  }
+  choice(row,'Situation',difficulty.map(s=>[s,s]),e.difficulty,v=>e.difficulty=v)
+  text(row,'button','Remove').onclick=()=>{r.events.splice(i,1);dirty();redraw()}
+ }
+ for(const [i,g] of r.hidden.entries()){
+  const row=text(gaps,'div','','blocked')
+  numeric(row,'Start (s)',g[0],v=>g[0]=v);numeric(row,'End, exclusive (s)',g[1],v=>g[1]=v)
+  text(row,'button','Remove').onclick=()=>{r.hidden.splice(i,1);dirty();redraw()}
+ }
+}
+function check(){
+ const r=current(),t=task(),end=t.duration*6
+ if(!r.full_motion)return 'Review the original footage in motion first.'
+ r.hidden.sort((a,b)=>a[0]-b[0])
+ let last=0
+ for(const [a,b] of r.hidden){
+  if(![a,b].every(Number.isInteger)||a<last||a>=b||b>end)return 'Check hidden times and overlaps.'
+  last=b
+ }
+ const seen=new Set()
+ for(const e of r.events){
+  if(!Number.isInteger(e.tick)||e.tick<0||e.tick>=end||seen.has(e.tick)||r.hidden.some(([a,b])=>a<=e.tick&&e.tick<b))return 'Check exchange times. Each must be visible, unique and inside this period.'
+  if(!['home','away'].includes(e.team)||!['transfer','change'].includes(e.outcome)||!difficulty.includes(e.difficulty))return 'Select the team, outcome and situation.'
+  if(!known(e.actor,e.team)||!known(e.receiver,target(e))||e.actor&&e.actor===e.receiver)return 'Check the sides and identities of both players.'
+  seen.add(e.tick)
+ }
+ r.events.sort((a,b)=>a.tick-b.tick)
+}
+function show(){
+ status('')
+ const r=current(),t=task()
+ $('prev').disabled=!index;$('next').disabled=index===pack.tasks.length-1
+ $('task').textContent='Half '+t.half+' · '+t.duration+' s'
+ $('match').textContent=t.clubs.join(' v ')
+ $('range').textContent=fmt(t.offset)+' – '+fmt(t.offset+t.duration)
+ $('open').href='https://www.twitch.tv/videos/'+encodeURIComponent(t.vod)+'?t='+Math.max(0,t.offset-3)+'s'
+ $('period').textContent='Use source time. Include the start and exclude the end. VOD '+t.vod+'.'
+ $('motion').checked=!!r.full_motion
+ if(pack.votes){
+  const box=$('votes');box.hidden=false;box.replaceChildren()
+  text(box,'h2','Independent records for adjudication')
+  pack.votes.forEach((d,i)=>{
+   const block=text(box,'div'),v=d[t.code]
+   text(block,'b','Record '+(i+1)+' · '+v.events.length+' exchanges')
+   for(const e of v.events){
+    const who=id=>t.roster[id]?.name||'Unknown'
+    text(block,'p',sec(e.tick)+' s · '+t.clubs[e.team==='home'?0:1]+' · '+e.outcome+' · '+who(e.actor)+' → '+who(e.receiver)+' · '+e.difficulty)
+   }
+   for(const [a,b] of v.hidden)text(block,'p','Hidden '+sec(a)+'–'+sec(b)+' s')
+  })
+ }
+ progress();redraw()
+}
+$('add').onclick=()=>{current().events.push({tick:null,team:'',outcome:'',actor:null,receiver:null,difficulty:'ordinary'});dirty();redraw()}
+$('gap').onclick=()=>{current().hidden.push([null,null]);dirty();redraw()}
+$('prev').onclick=()=>{index--;show()}
+$('next').onclick=()=>{index++;show()}
+$('queue').onchange=()=>{index=+$('queue').value;show()}
+$('motion').onchange=()=>{current().full_motion=$('motion').checked;dirty()}
+$('done').onclick=()=>{
+ const error=check()
+ if(error){status(error);return}
+ current().complete=true
+ const i=pack.tasks.findIndex((t,j)=>j>index&&!reviews[t.code]?.complete)
+ index=i>=0?i:Math.max(0,pack.tasks.findIndex(t=>!reviews[t.code]?.complete))
+ show()
+ if(!$('send').disabled)status('All periods are confirmed. Export the completed review.')
+}
+function download(finished){
+ const reviewer=$('reviewer').value.trim()
+ if(reviewer.length<2){status('Enter your reviewer ID.');return}
+ if(finished&&$('send').disabled)return
+ const doc={batch:pack.batch,rubric:pack.rubric,sources:pack.sources,reviewer,reviews}
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(doc)],{type:'application/json'}))
+ a.download='siege-'+pack.batch.slice(0,10)+(finished?'-review':'-draft')+'.json'
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+$('save').onclick=()=>download(false);$('send').onclick=()=>download(true)
+$('load').onclick=()=>$('file').click()
+$('file').onchange=async()=>{
+ const file=$('file').files[0];if(!file)return
+ const previous=reviews,prior=index
+ try{
+  if(file.size>5000000)throw Error()
+  const d=JSON.parse(await file.text())
+  if(d.batch!==pack.batch||d.rubric!==pack.rubric||typeof d.reviewer!=='string'||JSON.stringify(d.sources)!==JSON.stringify(pack.sources))throw Error()
+  reviews=d.reviews
+  const valid=new Set(pack.tasks.map(t=>t.code))
+  for(const [code,row] of Object.entries(reviews)){
+   if(!valid.has(code)||!Array.isArray(row.events)||!Array.isArray(row.hidden)||row.events.some(e=>!e||typeof e!=='object')||row.hidden.some(g=>!Array.isArray(g)||g.length!==2))throw Error()
+   index=pack.tasks.findIndex(t=>t.code===code)
+   if(row.complete&&check())throw Error()
+  }
+  $('reviewer').value=d.reviewer;index=Math.max(0,pack.tasks.findIndex(t=>!reviews[t.code]?.complete));show()
+ }catch{
+  reviews=previous;index=prior;show();status('Cannot import this draft. Check the batch, role and original file.')
+ }
+ $('file').value=''
+}
+if(pack.votes)$('title').textContent='Adjudicate action records'
+show()
+</script>
+</body></html>

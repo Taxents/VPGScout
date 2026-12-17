@@ -1,0 +1,103 @@
+{
+  "method": "Development review of selected camera crops sampled from original gameplay. These are team observations, not individual credit or a recall estimate. Frame index at 6 Hz from start, second half begins at 2880 for 1653934.",
+  "fixture": 1653934,
+  "exchanges": [
+    [
+      110,
+      "HOME",
+      "White wins near the sideline and moves the ball inside."
+    ],
+    [
+      1055,
+      "AWAY",
+      "Blue carries away near the centre circle after a white touch."
+    ],
+    [
+      1267,
+      "HOME",
+      "White pokes the ball free from a shielding blue player."
+    ],
+    [
+      2564,
+      "HOME",
+      "White briefly comes away after a near-side challenge."
+    ],
+    [
+      2569,
+      "AWAY",
+      "Blue recovers, turns and carries."
+    ],
+    [
+      3145,
+      "AWAY",
+      "White plays into blue feet and blue turns away."
+    ],
+    [
+      3464,
+      "HOME",
+      "White intercepts a blue pass and turns under a challenge."
+    ],
+    [
+      3708,
+      "AWAY",
+      "Blue wins on the near side and moves inside."
+    ],
+    [
+      4470,
+      "HOME",
+      "White steps in and releases left."
+    ]
+  ],
+  "transfer": {
+    "fixture": 1658021,
+    "vod": "2954983023",
+    "offset": 4970,
+    "preserve_ball": [
+      198,
+      204,
+      577,
+      640,
+      862,
+      863,
+      1158,
+      1160,
+      1263,
+      1657,
+      1672,
+      2022,
+      3794,
+      3899,
+      3983,
+      4043,
+      4246,
+      4307,
+      4840,
+      5181
+    ],
+    "avoid_additions": [
+      328,
+      491,
+      492,
+      1401,
+      2151
+    ],
+    "notes": [
+      [
+        491,
+        "Keeper boot, no safe sustained possession."
+      ],
+      [
+        1027,
+        "Dark comes out of a challenge with the ball. Prior white control unclear."
+      ],
+      [
+        3358,
+        "Orange marker takes the ball on the upper side."
+      ],
+      [
+        5111,
+        "Pink marker at the ball in traffic."
+      ]
+    ]
+  }
+}

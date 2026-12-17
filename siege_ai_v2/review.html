@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Siege Studio · Possession review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b111c;color:#ecf0f7;font:14px/1.5 "Segoe UI",sans-serif}main{max-width:1450px;padding:24px 4%;margin:auto}
+header,.row,.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+small,label,p{color:#a7b6cb}small{font-size:12px}b.tag{color:#6be0b0;letter-spacing:1.6px;font-size:12px}
+h1{font-size:26px;margin:6px 0}h2{font-size:16px;margin:0 0 10px}p{margin:6px 0 14px}
+section,aside{border:1px solid #293447;border-radius:10px;padding:16px;background:#121b2a;min-width:0}
+.grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(325px,1fr);gap:16px;margin-top:18px}
+video{width:100%;aspect-ratio:16/9;background:#080e18;border-radius:6px;margin-bottom:8px}
+button,input,textarea,select{background:#1b293d;color:#eef3f6;border:1px solid #36465e;padding:8px 11px;font:inherit;border-radius:6px;max-width:100%}
+button{cursor:pointer}button:hover,button.sel{background:#173932;border-color:#51cea7}
+button.green{background:#6be0b0;color:#09221b;font-weight:600}button.jump{width:100%;text-align:left;margin-bottom:7px;display:grid;grid-template-columns:87px 1fr;gap:6px}
+button.jump small{grid-column:2}label{display:block;margin:10px 0}textarea,select{width:100%;display:block;margin-top:4px}textarea{resize:vertical;min-height:78px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:7px 4px;border-bottom:1px solid #253247}th{font-size:12px;color:#99aac2}td button{padding:3px 8px}#msg{color:#77debb}#events{max-height:430px;overflow:auto}#time{width:112px}#summary{padding:14px 0;border-top:1px solid #293447;margin-top:12px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}main{padding:14px}h1{font-size:20px}}
+</style>
+<main><header><b class="tag">SIEGE STUDIO &nbsp; / &nbsp; FILM ROOM</b><a href="live-lineup.html" style="color:#70e1b5">ATL–Siege touches and lineup ↗</a><a href="lineup.html" style="color:#70e1b5">Original radar review ↗</a><small id="meta"></small></header>
+<h1 id="title"></h1><p>Development sample · Totals include reviewed sequences only. <a id="version" hidden style="color:#70e1b5"></a></p>
+<div class="row" id="summary"></div>
+<div class="grid"><section><div class="top"><h2 id="heading"></h2><small id="clock"></small></div>
+<div style="position:relative">
+<video id="video" controls preload="metadata" style="display:block"></video>
+<canvas id="observed" width="960" height="540" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" aria-label="Sampled camera ball location"></canvas>
+</div>
+<div id="ballTools" hidden><label><input id="showBall" type="checkbox" checked> Show camera ball ring</label>
+<small id="sample"></small><div class="row"><button id="prevBall">Previous sighting</button><button id="nextBall">Next sighting</button></div>
+<p>Six samples per second. The ring marks the nearest sampled frame. Hidden and uncertain balls leave a gap.</p></div>
+<div class="row"><button id="back">−1 second</button><button id="focus">Replay sequence</button><button id="forward">+1 second</button>
+<button id="slow">0.5× speed</button></div><p id="problem"></p>
+<p id="nearby"></p>
+<h2>Review decision</h2><div class="row"><label>Outcome<select id="state"><option>pending</option><option>regain</option><option>second ball</option><option>rejected</option><option>unclear</option></select></label>
+<label>Source seconds <input id="time" type="number" step="0.001"></label><button id="mark">Use playhead</button></div>
+<div class="row"><label>Gained control<select id="winner"></select></label><label>Previous controller<select id="loser"></select></label></div>
+<label>Evidence and reasoning<textarea id="reason" maxlength="500"></textarea></label>
+<div class="row"><button class="green" id="save">Stage correction</button><button id="download">Export corrections</button></div>
+<p id="msg" role="status"></p><small>Edits stay in this tab until exported. Import the JSON with the local review tool to create a new revision. The archived reports stay unchanged.</small>
+</section>
+<aside><div id="tracking" hidden>
+<h2>Model reconstruction</h2>
+<canvas id="pitch" width="630" height="408" style="width:100%;border-radius:5px" aria-label="Estimated player and ball locations"></canvas>
+<small id="positions"></small><p>Unverified · White and blue represent the estimated teams. Yellow marks the estimated ball. Check against the video before assigning credit.</p>
+</div><h2>Changes of control</h2><p id="count"></p><div id="events"></div><h2 style="margin-top:16px">Scoreboard changes</h2><div id="goals"></div>
+<p>Times show the first sustained score reading. The replay starts earlier.</p><h2>Tracking coverage</h2><div id="coverage"></div></aside></div>
+<section id="cameraReview" hidden style="margin-top:16px">
+<h2>Camera control candidates</h2>
+<p>These are automatic proposals across both halves. Check the original video for a restart, a loose ball or a change of possession. Only reviewed events count toward the totals above.</p>
+<div id="cameraTimes" class="row" style="justify-content:start;max-height:190px;overflow:auto"></div></section>
+<section id="passes" hidden style="margin-top:16px">
+<h2>Pass review</h2>
+<p>These are experimental proposals with two periods of stable control. A held proposal lacks camera evidence at one or both ends. Check for a dribble, tackle or deflection before calling a pass. These clips carry no player credit.</p>
+<div id="passTimes" class="row" style="justify-content:start"></div></section>
+<section id="tags" hidden style="margin-top:16px">
+<h2>Overhead tags</h2>
+<p>Grouped by visual similarity across both halves. Names are approximate transcriptions from the footage. A roster match means the text agrees with one participant on that side. The selected player can be off the ball. These observations never assign credit.</p>
+<div class="row"><label>Find a tag<select id="tagChoice"></select></label><small id="tagDetail"></small></div>
+<div id="tagTimes" class="row" style="justify-content:start;max-height:180px;overflow:auto"></div>
+</section>
+<div class="grid" id="roster"></div></main>
+<script>
+const d=/*REPORT*/null;
+const $=id=>document.getElementById(id), v=$('video'), staged=new Map(), events=d.events;
+let index=0, period=0;
+if(d.camera){
+ $('version').hidden=false
+ $('version').href=d.parent?'review.html':'camera-review.html'
+ $('version').textContent=d.parent?'Original seven sequences ↗':'Review all camera candidates ↗'
+ $('ballTools').hidden=$('cameraReview').hidden=false
+ const ctx=$('observed').getContext('2d'),cam=d.camera
+ const at=t=>Math.round((d.offsets[period-1]+t)*cam.fps)
+ const belongs=i=>i>=d.offsets[period-1]*cam.fps&&i<(d.offsets[period]??Infinity)*cam.fps&&i<cam.ball.length
+ function mark(t){
+   ctx.clearRect(0,0,960,540)
+   const i=at(t),p=belongs(i)&&cam.ball[i]
+   if(!p){$('sample').textContent='No camera ball sighting';return}
+   const contact=cam.contacts[i]
+   $('sample').textContent='Camera · '+(i/cam.fps-d.offsets[period-1]).toFixed(2)+' s · '+(contact?'Possible contact by '+d.clubs[contact==='HOME'?0:1]:'Control unclear')
+   if(!$('showBall').checked)return
+   for(const [color,w] of [['#0c1524',4],['#ffe25f',2]]){
+     ctx.beginPath();ctx.arc(p[0],p[1],11,0,2*Math.PI);ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke()
+   }
+ }
+ $('showBall').onchange=()=>mark(v.currentTime)
+ for(const [id,delta] of [['prevBall',-1],['nextBall',1]])$(id).onclick=()=>{
+   v.pause()
+   for(let i=at(v.currentTime)+delta;belongs(i);i+=delta){
+     if(cam.ball[i]){v.currentTime=i/cam.fps-d.offsets[period-1];return}
+   }
+ }
+ v.addEventListener('seeked',()=>mark(v.currentTime))
+ v.addEventListener('emptied',()=>ctx.clearRect(0,0,960,540))
+ if(v.requestVideoFrameCallback){
+   const follow=(_,meta)=>{mark(meta.mediaTime);v.requestVideoFrameCallback(follow)}
+   v.requestVideoFrameCallback(follow)
+ }else v.addEventListener('timeupdate',()=>mark(v.currentTime))
+}
+if(d.tracking){
+ $('tracking').hidden=false
+ const ctx=$('pitch').getContext('2d')
+ const circle=(x,y,r,fill)=>{
+   ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2)
+   if(fill){ctx.fillStyle=fill;ctx.fill()}
+   ctx.stroke()
+ }
+ function draw(t){
+   const offset=d.offsets[period-1]
+   const snap=d.tracking.frames[Math.round((offset+t)*d.tracking.fps)]
+   ctx.fillStyle='#153e39';ctx.fillRect(0,0,630,408)
+   ctx.strokeStyle='#54847a';ctx.lineWidth=2
+   ctx.strokeRect(1,1,628,406);ctx.strokeRect(315,1,0,406)
+   for(const x of [1,530])ctx.strokeRect(x,83,99,242)
+   circle(315,204,55)
+   if(!snap||offset+t>=d.offsets[period]){
+     $('positions').textContent='No live reconstruction at this moment'
+     return
+   }
+   const [home,away,ball,method]=snap
+   ctx.strokeStyle='#091827'
+   for(const [team,col] of [[home,'#f4f7fb'],[away,'#549aff']]){
+     for(const [x,y] of team)circle(x*6,y*6,8,col)
+   }
+   if(ball)circle(ball[0]*6,ball[1]*6,6,'#ffd547')
+   $('positions').textContent=home.length+' white · '+away.length+' blue · '+(ball?'ball estimate':'ball missing')+' · '+(method==='cross_ransac'?'cross-calibration':'camera estimate')
+ }
+ v.addEventListener('seeked',()=>draw(v.currentTime))
+ v.addEventListener('loadedmetadata',()=>draw(v.currentTime))
+ if(v.requestVideoFrameCallback){
+   const tick=(_,meta)=>{draw(meta.mediaTime);v.requestVideoFrameCallback(tick)}
+   v.requestVideoFrameCallback(tick)
+ }else v.addEventListener('timeupdate',()=>draw(v.currentTime))
+}
+const el=(tag,txt)=>{const a=document.createElement(tag);a.textContent=txt;return a}
+const button=(txt,fn)=>{const b=el('button',txt);b.onclick=fn;return b}
+const time=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
+$('meta').textContent='VPG '+d.fixture.match_id+'   ·   revision '+d.revision
+$('title').textContent=d.clubs[0]+'  '+d.fixture.home_score+' – '+d.fixture.away_score+'  '+d.clubs[1]
+function seek(p,t){
+ v.pause()
+ const set=()=>{v.currentTime=Math.max(0,t)}
+ if(period!==p){period=p;v.onloadedmetadata=set;v.src=d.sources[p-1]}else if(v.readyState)set();else v.onloadedmetadata=set
+}
+v.onerror=()=>{$('problem').textContent='Source unavailable. Keep this page in the validation folder alongside the original workspace.'}
+function pick(i){
+ index=i;const e=events[i], draft=staged.get(e.id)||e
+ $('heading').textContent='Half '+e.period+'   ·   '+d.clubs[e.before]+' to '+d.clubs[e.after]
+ $('clock').textContent='Game clock '+(e.clock?'≈ '+e.clock:'unknown')
+ const nearby=d.tagIndex.filter(tag=>tag.intervals.some(([h,a,b,n])=>n>=2&&h===e.period&&a<=e.s+1.25&&b>=e.s-1.25))
+ $('nearby').textContent=nearby.length?'Nearby selected tags · '+nearby.map(t=>t.reading).join(', ')+' · Check who touched the ball.':''
+ const screening=d.screening?.find(x=>x.timestamp_s===e.camera?.timestamp_s&&x.status!=='existing')
+ if(screening)$('nearby').append(el('p','Sampled frames · '+screening.note+' Check the sequence before assigning credit.'))
+ $('save').disabled=false
+ $('state').value=draft.state;$('reason').value=draft.reason||'';$('time').value=(draft.corrected_s??e.s).toFixed(3)
+ for(const [id,k] of [['winner','after'],['loser','before']]){
+   const sel=$(id);sel.replaceChildren(new Option('Unresolved',''))
+   d.players.filter(p=>p.side===e[k]).forEach(p=>sel.add(new Option(p.name,p.uid)));sel.value=draft[id]||''
+ }
+ $('state').onchange()
+ seek(e.period,e.s-3)
+ document.querySelectorAll('.jump').forEach((b,j)=>b.classList.toggle('sel',i===j))
+}
+$('state').onchange=()=>{for(const k of ['winner','loser'])$(k).disabled=$('state').value!=='regain'}
+$('focus').onclick=()=>{const e=events[index];if($('save').disabled)pick(index);else seek(e.period,e.s-3);v.play().catch(()=>{})}
+$('back').onclick=()=>v.currentTime=Math.max(0,v.currentTime-1)
+$('forward').onclick=()=>v.currentTime+=1
+$('mark').onclick=()=>{$('time').value=v.currentTime.toFixed(3)}
+$('slow').onclick=()=>{v.playbackRate=v.playbackRate===1?.5:1;$('slow').textContent=v.playbackRate===1?'0.5× speed':'Normal speed'}
+$('save').onclick=()=>{
+ const e=events[index],t=Number($('time').value),reason=$('reason').value.trim(),state=$('state').value
+ if(period!==e.period||!reason||!Number.isFinite(t)||Math.abs(t-e.s)>3||t<0){$('msg').textContent='Choose the matching half, add a reason and use a time within three seconds.';return}
+ const uid=k=>state==='regain'?(Number($(k).value)||null):null
+ staged.set(e.id,{id:e.id,state,corrected_s:t,reason,winner:uid('winner'),loser:uid('loser')})
+ $('msg').textContent=staged.size+' staged. Export before closing this page.'
+}
+$('download').onclick=()=>{
+ const a=el('a','');a.href=URL.createObjectURL(new Blob([JSON.stringify({run:d.run,revision:d.revision,edits:[...staged.values()]})],{type:'application/json'}))
+ a.download=d.parent?'camera-corrections.json':'siege-corrections.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+$('count').textContent=events.length+' candidate sequences · select a row to inspect the footage'
+events.forEach((e,i)=>{
+ const b=button('',()=>pick(i));b.className='jump'
+ const evidence=e.camera?e.camera.contacts.join(' / ')+' contact samples · '+e.camera.evidence:e.contacts.join(' / ')+' marker samples'
+ b.append(el('strong','H'+e.period+'  '+time(e.s)),el('span',d.clubs[e.after]),el('small',e.state+' · '+evidence))
+ $('events').append(b)
+})
+for(const change of d.camera?.changes||[]){
+ const p=d.offsets.findLastIndex(t=>t<=change.timestamp_s),t=change.timestamp_s-d.offsets[p]
+ const team=d.clubs[change.team==='HOME'?0:1]
+ const label='H'+(p+1)+' · '+time(t)+' · '+team+' · '+change.evidence
+ $('cameraTimes').append(button(label,()=>{
+   const j=events.findIndex(e=>e.camera?.timestamp_s===change.timestamp_s)
+   if(j===-1)preview(p+1,Math.max(0,t-3),label)
+   else{pick(j);v.scrollIntoView({block:'center'})}
+ }))
+}
+for(const g of d.goals){
+ const p=d.offsets.findLastIndex(o=>o<=g.timestamp_s),t=g.timestamp_s-d.offsets[p]
+ $('goals').append(button(g.score+' · H'+(p+1)+' '+time(t),()=>preview(p+1,t-6,'Scoreboard · '+g.score)))
+}
+function preview(half,t,caption){
+ seek(half,t)
+ $('save').disabled=true
+ $('heading').textContent=caption
+ $('clock').textContent='Half '+half
+ $('nearby').textContent='Preview only. Select a change of control to resume editing.'
+ document.querySelectorAll('.jump').forEach(b=>b.classList.remove('sel'))
+ v.scrollIntoView({block:'center'})
+}
+if(d.passAudit?.length){
+ $('passes').hidden=false
+ for(const pass of d.passAudit){
+   const h=pass.s>=d.offsets[1]?1:0,t=pass.s-d.offsets[h]
+   const label='H'+(h+1)+' '+time(t)+' · '+d.clubs[pass.team==='HOME'?0:1]+
+     (pass.held?' · Held':pass.outcome==='INTERCEPTED'?' · Possible loss':' · Possible completion')
+   $('passTimes').append(button(label,()=>{
+     preview(h+1,t-2.5,label)
+     $('nearby').textContent=pass.held?'Camera contact is missing or inconsistent. Check the original release and reception.':
+       'The two team colours agree with the control sequence. Check whether the ball actually changed players.'
+   }))
+ }
+}
+if(d.tagIndex.length){
+ $('tags').hidden=false
+ const choice=$('tagChoice')
+ d.tagIndex.forEach((g,i)=>choice.add(new Option(d.clubs[g.side]+' · '+g.reading,i)))
+ choice.onchange=()=>{
+   const g=d.tagIndex[Number(choice.value)], person=d.players.find(p=>p.uid===g.uid)
+   $('tagDetail').textContent=(person?'Roster match · '+person.name+' · '+person.role:'Unlinked tag')+' · '+g.intervals.length+(g.intervals[0][3]===1?' single-frame sightings':' repeated sightings')
+   $('tagTimes').replaceChildren()
+   for(const [h,a,b,n] of g.intervals){
+     const jump=button('H'+h+' · '+time(a)+' · '+n+(n===1?' read':' reads'),()=>preview(h,Math.max(0,a-.5),g.reading+' · selected tag'))
+     jump.title=a.toFixed(2)+'–'+b.toFixed(2)+' s'
+     $('tagTimes').append(jump)
+   }
+ }
+ choice.onchange()
+}
+d.periods.forEach((p,i)=>$('coverage').append(el('p','H'+(i+1)+' · '+p.ball_tracks+' ball candidates across '+p.live+' live samples. '+p.geometry_candidates.length+' geometry-only proposals excluded.')))
+for(let k=0;k<2;k++){
+ const team=d.teams[k]
+ $('summary').append(el('strong',d.clubs[k]+' · '+team.won.length+' reviewed regains · '+team.lost.length+' losses · '+team.second.length+' second balls'))
+ const card=el('section',''),table=el('table',''),head=el('tr','')
+ card.append(el('h2',d.clubs[k]),el('p','Named evidence only. A dash means no attributed example.'))
+ for(const title of ['Participant','Role','Won','Lost'])head.append(el('th',title))
+ table.append(head)
+ for(const p of d.players.filter(x=>x.side===k)){
+   const r=el('tr','');r.append(el('td',p.name),el('td',p.role))
+   for(const ids of [p.won,p.lost]){
+    const cell=el('td',ids.length?'':'—')
+    ids.forEach(id=>cell.append(button('View',()=>{pick(events.findIndex(e=>e.id===id));v.scrollIntoView({block:'center'})})))
+    r.append(cell)
+   }
+   table.append(r)
+ }
+ card.append(table);$('roster').append(card)
+}
+if(events.length)pick(0)
+</script></html>

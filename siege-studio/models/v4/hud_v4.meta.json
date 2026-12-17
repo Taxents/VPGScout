@@ -1,0 +1,8 @@
+{
+  "val_cer": 0.0137,
+  "val_exact_acc": 0.9175,
+  "samples": 8000,
+  "epochs": 10,
+  "device": "cuda",
+  "elapsed_s": 10.81
+}
