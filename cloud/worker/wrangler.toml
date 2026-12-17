@@ -7,7 +7,7 @@ compatibility_date = "2025-10-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "vpgscout-master"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "abdf2d22-56f8-4d39-bbc1-3a955316b749"
 
 [vars]
 VPG_PUBLIC_API_BASE = "https://api.virtualprogaming.com/public"

@@ -27,7 +27,7 @@ from typing import Any, Callable
 LOG = logging.getLogger("studio.cloud")
 
 ENGINE_VERSION = "6.0.0"
-DEFAULT_CLOUD_URL = ""  # Set VPGSCOUT_CLOUD_URL or paste your deployed workers.dev URL here
+DEFAULT_CLOUD_URL = "https://vpgscout-cloud.taxents.workers.dev"
 
 ALLOWED_VIDEO_HOSTS = frozenset({
     "twitch.tv",
@@ -357,7 +357,10 @@ def build_official_match_payload(
 
 
 def _cloud_base_url(base_url: str | None = None) -> str:
-    url = (base_url or os.environ.get("VPGSCOUT_CLOUD_URL") or DEFAULT_CLOUD_URL).strip().rstrip("/")
+    if base_url is not None:
+        url = base_url.strip().rstrip("/")
+    else:
+        url = (os.environ.get("VPGSCOUT_CLOUD_URL") or DEFAULT_CLOUD_URL).strip().rstrip("/")
     if not url:
         return ""
     if not url.startswith("https://") and not url.startswith("http://127.0.0.1") and not url.startswith("http://localhost"):
