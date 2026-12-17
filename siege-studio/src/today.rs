@@ -61,17 +61,27 @@ fn recent(c: &Connection, club: &str) -> rusqlite::Result<Vec<FixtureCard>> {
 }
 
 fn refresh(u: &AppWindow, c: &Connection) -> rusqlite::Result<()> {
+    let club = u.get_club_slug().to_string();
+    if club.is_empty() {
+        u.set_today_sync("".into());
+        u.set_today_prep("Search and select a club to view upcoming fixtures and match prep".into());
+        u.set_today_slug("".into());
+        u.set_today_schedule(model(vec![]));
+        u.set_today_ours(model(vec![]));
+        u.set_today_theirs(model(vec![]));
+        return Ok(());
+    }
     let mut st=c.prepare("SELECT f.match_id, f.home_team, f.away_team, f.kickoff_utc,l.name,
-        CASE WHEN f.home_slug='Siege' THEN f.away_slug ELSE f.home_slug END,coalesce(l.last_synced_utc,'')
+        CASE WHEN f.home_slug=?1 THEN f.away_slug ELSE f.home_slug END,coalesce(l.last_synced_utc,'')
         FROM fixtures f JOIN leagues l USING(league_slug)
-        WHERE (f.home_slug='Siege' OR f.away_slug='Siege') AND f.is_forfeit=0 AND l.season=f.season
+        WHERE (f.home_slug=?1 OR f.away_slug=?1) AND f.is_forfeit=0 AND l.season=f.season
         AND l.sync_mode IN ('full_vod','stats_only') AND f.status='scheduled'
         AND julianday(f.kickoff_utc)>julianday('now')
         ORDER BY julianday(f.kickoff_utc),f.match_id LIMIT 3")?;
     let mut schedule = vec![];
     let mut slug = String::new();
     let mut sync = String::new();
-    let mut rows = st.query([])?;
+    let mut rows = st.query([&club])?;
     while let Some(r) = rows.next()? {
         if schedule.is_empty() {
             slug = r.get::<_, Option<String>>(5)?.unwrap_or_default();
@@ -94,7 +104,7 @@ fn refresh(u: &AppWindow, c: &Connection) -> rusqlite::Result<()> {
             .into(),
         });
     }
-    let ours = recent(c, "Siege")?;
+    let ours = recent(c, &club)?;
     let theirs = recent(c, &slug)?;
     let checked = theirs.iter().filter(|r| r.reviewed).count();
     let prep = if schedule.is_empty() {

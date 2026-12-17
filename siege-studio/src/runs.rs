@@ -358,7 +358,7 @@ pub fn load_run(runs_dir: &Path, run_id: &str) -> Option<VodRun> {
         30.0
     };
 
-    let mut home_team = "Siege".to_string();
+    let mut home_team = "Home".to_string();
     let mut away_team = "Opponent".to_string();
     let mut title = run_id.to_string();
     let mut events = vec![];

@@ -69,3 +69,18 @@ desktop.ini
 
 # Allow committed template, never real .env files
 !.env.example
+
+# Exclude standalone FC 27 research docs & raw research scripts (VPGScout app repo only)
+00_START_HERE.md
+01_mechanics/
+02_clubs_builds/
+03_vpg_rules_and_scene/
+04_11v11_profile/
+05_vod_studies/
+06_data/
+INDEX.md
+manifest.json
+tools/build_index.py
+tools/twitch_vod_helper.py
+tools/vpg_fetch.py
+siege-studio/assets/siege_logo.png

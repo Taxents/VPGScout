@@ -49,7 +49,7 @@ export struct AdMapPoint {
     y-frac: float,
     logo: image,
     has-logo: bool,
-    is-siege: bool,
+    is-selected-club: bool,
     pos: int,
     detail: string,
 }
@@ -910,9 +910,9 @@ export component AppWindow inherits Window {
     in property <[PlayerRowItem]> scout-rows: [];
 
     // Workspace 4: Clubs & Shortlist
-    in-out property <string> club-query: "Siege";
-    in property <string> club-name: "Siege";
-    in property <string> club-slug: "Siege";
+    in-out property <string> club-query: "";
+    in property <string> club-name: "";
+    in property <string> club-slug: "";
     in property <string> club-league: "";
     in property <string> club-record: "";
     in property <string> club-elo: "";
@@ -960,7 +960,11 @@ export component AppWindow inherits Window {
     in property <[BackupItem]> sq-backups: [];
     in property <[SquadIssueItem]> sq-issues: [];
     in-out property <string> sq-search-query: "";
-    in-out property <int> sq-pool-mode: 0; // 0=Siege, 1=Shortlist, 2=All VPG
+    in-out property <int> sq-pool-mode: 0; // 0=Club, 1=Shortlist, 2=All VPG
+    in-out property <string> sq-club-query: "";
+    in-out property <string> sq-club-slug: "";
+    in-out property <string> sq-club-name: "";
+    in property <[string]> sq-club-results: [];
     in property <[SquadSearchItem]> sq-search-results: [];
     in property <string> sq-starter-name: "";
     in property <string> sq-starter-meta: "";
@@ -1244,7 +1248,9 @@ export component AppWindow inherits Window {
     callback sq-promote-backup(string);
     callback sq-remove-backup(string);
     callback sq-clear-slot();
-    callback sq-autofill-siege();
+    callback sq-autofill-club();
+    callback sq-club-search(string);
+    callback sq-select-club(string);
     callback sq-diagnostic-scout(string);
 
     // 2-Player Comparison Callbacks
@@ -1411,7 +1417,7 @@ export component AppWindow inherits Window {
                             padding: 18px; spacing: 22px;
                             VerticalLayout {
                                 spacing: 6px; horizontal-stretch: 3;
-                                Text { text: root.today-schedule.length > 0 ? "NEXT FIXTURE" : "SIEGE"; font-size: 11px; font-weight: 700; color: T.accent; }
+                                Text { text: root.today-schedule.length > 0 ? "NEXT FIXTURE" : "VPGSCOUT"; font-size: 11px; font-weight: 700; color: T.accent; }
                                 Text { text: root.today-schedule.length > 0 ? root.today-schedule[0].title : "Match review"; color: T.text; font-size: 24px; font-weight: 650; min-width: 0px; preferred-width: 0px; overflow: elide; }
                                 Text { text: root.today-schedule.length > 0 ? root.today-schedule[0].detail : "Check the latest completed fixtures below"; color: T.text-sec; font-size: 13px; }
                                 HorizontalLayout {
@@ -1833,18 +1839,17 @@ export component AppWindow inherits Window {
                                             image-fit: fill;
                                         }
                                         for pt in root.league-ad-points: Rectangle {
-                                            width: pt.is-siege || pt-ta.has-hover ? 26px : 22px;
-                                            height: pt.is-siege || pt-ta.has-hover ? 26px : 22px;
+                                            width: pt.is-selected-club || pt-ta.has-hover ? 26px : 22px;
+                                            height: pt.is-selected-club || pt-ta.has-hover ? 26px : 22px;
                                             x: 10px + pt.x-frac * (parent.width - 44px);
                                             y: 10px + pt.y-frac * (parent.height - 44px);
                                             border-radius: 13px;
-                                            border-width: pt-ta.has-hover || pt.is-siege ? 1.5px : 1px;
-                                            border-color: pt-ta.has-hover ? #FFFFFF : (pt.is-siege ? T.accent : (pt.pos <= 3 ? #22C55E : T.border-strong));
+                                            border-width: pt-ta.has-hover || pt.is-selected-club ? 1.5px : 1px;
+                                            border-color: pt-ta.has-hover ? #FFFFFF : (pt.is-selected-club ? T.accent : (pt.pos <= 3 ? #22C55E : T.border-strong));
                                             background: #141820;
                                             clip: true;
-                                            if pt.is-siege: Image { width: 100%; height: 100%; source: @image-url("../assets/siege_logo.png"); image-fit: contain; }
-                                            if !pt.is-siege && pt.has-logo: Image { width: 100%; height: 100%; source: pt.logo; image-fit: contain; }
-                                            if !pt.is-siege && !pt.has-logo: Text {
+                                            if pt.has-logo: Image { width: 100%; height: 100%; source: pt.logo; image-fit: contain; }
+                                            if !pt.has-logo: Text {
                                                 text: pt.tag; color: T.text; font-size: 8px; font-weight: 700;
                                                 horizontal-alignment: center; vertical-alignment: center;
                                             }
@@ -2281,9 +2286,8 @@ export component AppWindow inherits Window {
                                         alignment: center;
                                         Rectangle {
                                             width: 38px; height: 38px; border-radius: T.r-md; border-width: 1px; border-color: T.border; background: T.elevated; clip: true;
-                                            if root.club-name == "Siege": Image { width: 100%; height: 100%; source: @image-url("../assets/siege_logo.png"); image-fit: contain; }
-                                            if root.club-name != "Siege" && root.has-club-logo: Image { width: 100%; height: 100%; source: root.club-logo; image-fit: contain; }
-                                            if root.club-name != "Siege" && !root.has-club-logo: Text { text: "FC"; color: T.text-sec; font-size: 12px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                                            if root.has-club-logo: Image { width: 100%; height: 100%; source: root.club-logo; image-fit: contain; }
+                                            if !root.has-club-logo: Text { text: "FC"; color: T.text-sec; font-size: 12px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
                                         }
                                     }
                                     VerticalLayout {
@@ -2662,7 +2666,7 @@ export component AppWindow inherits Window {
                                     if root.sq-unsaved: VerticalLayout { alignment: center; FlatBtn { label: "Retry save"; small: true; accent: true; clicked => { root.sq-retry(); } } }
                                     VerticalLayout {
                                         alignment: center;
-                                        FlatBtn { label: "Fill gaps"; small: true; clicked => { root.sq-autofill-siege(); } }
+                                        FlatBtn { label: "Fill gaps"; small: true; clicked => { root.sq-autofill-club(); } }
                                     }
                                 }
                             }
@@ -2929,7 +2933,7 @@ export component AppWindow inherits Window {
                         }
                     }
 
-                    // Search & Pick from Siege Squad, Shortlist, or Any VPG Player
+                    // Search & Pick from Club Squad, Shortlist, or Any VPG Player
                     Panel {
                         vertical-stretch: 1.1;
                         VerticalLayout {
@@ -2939,9 +2943,38 @@ export component AppWindow inherits Window {
                                 background: #121417;
                                 HorizontalLayout {
                                     padding-left: 8px; padding-right: 8px; spacing: 4px; alignment: start;
-                                    VerticalLayout { alignment: center; SegChip { label: "Siege"; active: root.sq-pool-mode == 0; clicked => { root.sq-set-pool-mode(0); } } }
+                                    VerticalLayout { alignment: center; SegChip { label: root.sq-club-name != "" ? root.sq-club-name : "Team"; active: root.sq-pool-mode == 0; clicked => { root.sq-set-pool-mode(0); } } }
                                     VerticalLayout { alignment: center; SegChip { label: "Shortlist"; active: root.sq-pool-mode == 1; clicked => { root.sq-set-pool-mode(1); } } }
                                     VerticalLayout { alignment: center; SegChip { label: "All players"; active: root.sq-pool-mode == 2; clicked => { root.sq-set-pool-mode(2); } } }
+                                }
+                                Rectangle { y: parent.height - 1px; height: 1px; width: parent.width; background: T.border; }
+                            }
+                            if root.sq-pool-mode == 0: Rectangle {
+                                height: root.sq-club-results.length > 0 ? 74px : 40px;
+                                background: #101318;
+                                VerticalLayout {
+                                    padding-left: 8px; padding-right: 8px; padding-top: 6px; padding-bottom: 6px; spacing: 4px;
+                                    HorizontalLayout {
+                                        spacing: 6px;
+                                        LineEdit {
+                                            horizontal-stretch: 1;
+                                            height: 26px;
+                                            placeholder-text: "Search & select a team...";
+                                            accessible-label: "Squad team search";
+                                            text <=> root.sq-club-query;
+                                            edited => { root.sq-club-search(root.sq-club-query); }
+                                            accepted => { root.sq-select-club(root.sq-club-query); }
+                                        }
+                                        FlatBtn { label: "Select"; small: true; clicked => { root.sq-select-club(root.sq-club-query); } }
+                                    }
+                                    if root.sq-club-results.length > 0: HorizontalLayout {
+                                        spacing: 4px; alignment: start;
+                                        for c in root.sq-club-results: SegChip {
+                                            label: c;
+                                            active: root.sq-club-name == c;
+                                            clicked => { root.sq-select-club(c); }
+                                        }
+                                    }
                                 }
                                 Rectangle { y: parent.height - 1px; height: 1px; width: parent.width; background: T.border; }
                             }

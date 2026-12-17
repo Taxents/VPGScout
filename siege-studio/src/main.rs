@@ -632,19 +632,24 @@ fn populate_squad_search(
 
     let mut cands: Vec<PlayerSummary> = match pool_mode {
         0 => {
-            // Siege Squad Pool (all real Siege players, filtered by query if typed; falls back to All VPG if query matches 0 Siege players)
-            let mut siege = get_club_dossier(db_path, "Siege").squad;
+            // Selected Squad Team Pool (starts blank until user searches/selects a team)
+            let club_slug = {
+                let sq_c = ui.get_sq_club_slug().to_string();
+                if !sq_c.is_empty() { sq_c } else { ui.get_club_slug().to_string() }
+            };
+            let mut club_players = if club_slug.is_empty() {
+                Vec::new()
+            } else {
+                get_club_dossier(db_path, &club_slug).squad
+            };
             if !q_trim.is_empty() {
-                siege.retain(|p| {
+                club_players.retain(|p| {
                     p.username.to_lowercase().contains(&q_trim)
                         || p.primary_pos.to_lowercase().contains(&q_trim)
                         || p.playstyle_tag.to_lowercase().contains(&q_trim)
                 });
-                if siege.is_empty() {
-                    siege = search_players(db_path, query, "ALL", "ALL", "index", false, 60);
-                }
             }
-            siege
+            club_players
         }
         1 => {
             // Shortlist Pool
@@ -1418,14 +1423,14 @@ fn load_club_into_ui(
                         }
                     });
                 } else if let Ok(signed) = signed {
-                    let is_siege = slug_c.eq_ignore_ascii_case("Siege");
                     let _ = slint::invoke_from_event_loop(move || {
                         if let Some(u) = ui_w.upgrade() {
-                            if u.get_club_slug().eq_ignore_ascii_case(&slug_c) {
+                            let is_current = u.get_club_slug().eq_ignore_ascii_case(&slug_c);
+                            if is_current {
                                 u.set_status_text(format!("{} signed players ({})", signed.len(), name_c).into());
                                 u.invoke_load_club(slug_c.clone().into());
                             }
-                            if is_siege && u.get_sq_pool_mode() == 0 {
+                            if is_current && u.get_sq_pool_mode() == 0 {
                                 let q = u.get_sq_search_query();
                                 u.invoke_sq_search_changed(q);
                             }
@@ -1604,16 +1609,19 @@ fn load_competitions_dual_ui(ui: &AppWindow, db_path: &Path, slug1: &str, slug2:
             }
         };
 
+        let selected_club = ui.get_club_slug().to_string();
         let mut pts: Vec<AdMapPoint> = Vec::with_capacity(ad_rows.len());
-        let mut siege_pt: Option<AdMapPoint> = None;
+        let mut selected_pt: Option<AdMapPoint> = None;
         for r in &ad_rows {
             let p = r.played as f32;
             let gf = r.goals_for as f32 / p;
             let ga = r.goals_against as f32 / p;
             let xf = ((gf - x0) / x_span).clamp(0.0, 1.0);
             let yf = ((ga - y0) / y_span).clamp(0.0, 1.0);
-            let is_siege = r.team_name.eq_ignore_ascii_case("siege");
-            let (logo, has_logo) = if is_siege { (Image::default(), false) } else { load_logo(&r.team_slug) };
+            let is_selected_club = !selected_club.is_empty()
+                && (r.team_slug.eq_ignore_ascii_case(&selected_club)
+                    || r.team_name.eq_ignore_ascii_case(&selected_club));
+            let (logo, has_logo) = load_logo(&r.team_slug);
             let item = AdMapPoint {
                 team: r.team_name.clone().into(),
                 slug: r.team_slug.clone().into(),
@@ -1622,17 +1630,17 @@ fn load_competitions_dual_ui(ui: &AppWindow, db_path: &Path, slug1: &str, slug2:
                 y_frac: yf,
                 logo,
                 has_logo,
-                is_siege,
+                is_selected_club,
                 pos: r.position,
                 detail: format!("{}  #{} · {:.2} GF/g · {:.2} GA/g · {} pts", r.team_name, r.position, gf, ga, r.points).into(),
             };
-            if is_siege {
-                siege_pt = Some(item);
+            if is_selected_club {
+                selected_pt = Some(item);
             } else {
                 pts.push(item);
             }
         }
-        if let Some(sp) = siege_pt {
+        if let Some(sp) = selected_pt {
             pts.push(sp);
         }
         ui.set_league_ad_points(ModelRc::new(VecModel::from(pts)));
@@ -1928,7 +1936,9 @@ fn main() -> Result<(), slint::PlatformError> {
                 }
                 4=>{
                     let club=u.get_club_slug();
-                    load_club_into_ui(&u,&db,if club.is_empty(){"Siege"}else{club.as_str()},&media,&rt);
+                    if !club.is_empty() {
+                        load_club_into_ui(&u,&db,club.as_str(),&media,&rt);
+                    }
                     refresh_shortlist_ui(&u,&db);
                 }
                 6=>{
@@ -2627,14 +2637,66 @@ fn main() -> Result<(), slint::PlatformError> {
         let sq_c = Rc::clone(&sq_state);
         let media_c = Arc::clone(&media);
         let rt_c = Arc::clone(&rt);
-        ui.on_sq_autofill_siege(move || {
+        ui.on_sq_autofill_club(move || {
             if let Some(u) = ui_w.upgrade() {
                 let pkey = u.get_sq_plan_key().to_string();
                 let sel = u.get_sq_selected_slot().to_string();
+                let club = {
+                    let sq_c = u.get_sq_club_slug().to_string();
+                    if !sq_c.is_empty() { sq_c } else { u.get_club_slug().to_string() }
+                };
+                if club.is_empty() {
+                    u.set_status_text("Search and select a team in the Squad Planner first".into());
+                    return;
+                }
                 let mut sq=sq_c.borrow_mut();
-                squad::fill_gaps(&db_c,"Siege",&mut sq);
+                squad::fill_gaps(&db_c,&club,&mut sq);
                 persist_squad(&u,&db_c,&pkey,&sq,&sel);
                 populate_squad_ui(&u,&db_c,&sq,&sel,&media_c,&rt_c);
+            }
+        });
+    }
+    {
+        let ui_w = ui.as_weak();
+        let db_c = db_path.clone();
+        ui.on_sq_club_search(move |q| {
+            if let Some(u) = ui_w.upgrade() {
+                let needle = q.trim().to_lowercase();
+                if needle.is_empty() {
+                    u.set_sq_club_results(ModelRc::new(VecModel::from(Vec::<SharedString>::new())));
+                    return;
+                }
+                let matches: Vec<SharedString> = db::list_club_names(&db_c)
+                    .into_iter()
+                    .filter(|name| name.to_lowercase().contains(&needle))
+                    .take(5)
+                    .map(SharedString::from)
+                    .collect();
+                u.set_sq_club_results(ModelRc::new(VecModel::from(matches)));
+            }
+        });
+    }
+    {
+        let ui_w = ui.as_weak();
+        let db_c = db_path.clone();
+        ui.on_sq_select_club(move |club_input| {
+            if let Some(u) = ui_w.upgrade() {
+                let trimmed = club_input.trim().to_string();
+                if trimmed.is_empty() {
+                    u.set_sq_club_slug("".into());
+                    u.set_sq_club_name("".into());
+                    u.set_sq_club_results(ModelRc::new(VecModel::from(Vec::<SharedString>::new())));
+                    return;
+                }
+                let dossier = get_club_dossier(&db_c, &trimmed);
+                let resolved_name = if dossier.team_name.is_empty() { trimmed.clone() } else { dossier.team_name };
+                let resolved_slug = if dossier.team_slug.is_empty() { trimmed } else { dossier.team_slug };
+                u.set_sq_club_slug(resolved_slug.into());
+                u.set_sq_club_name(resolved_name.clone().into());
+                u.set_sq_club_query(resolved_name.into());
+                u.set_sq_club_results(ModelRc::new(VecModel::from(Vec::<SharedString>::new())));
+                let q = u.get_sq_search_query();
+                u.invoke_sq_search_changed(q);
             }
         });
     }
@@ -2652,7 +2714,8 @@ fn main() -> Result<(), slint::PlatformError> {
                 scouting_search::preset(&u,&p);
                 u.set_scout_query("".into());
                 u.set_quick_filters(true);
-                u.set_f_exclude_club("Siege".into());
+                let cur_club = u.get_club_name().to_string();
+                u.set_f_exclude_club(cur_club.into());
                 u.invoke_refresh_scouting();
             }
         });

@@ -1328,14 +1328,14 @@ pub fn toggle_shortlist(db_path: &Path, username: &str, remove: bool, role: &str
 }
 
 pub fn list_club_names(db_path: &Path) -> Vec<String> {
-    let Ok(conn) = open_conn(db_path) else { return vec!["Siege".into()] };
-    let mut out = vec!["Siege".to_string()];
+    let Ok(conn) = open_conn(db_path) else { return vec![] };
+    let mut out = Vec::new();
     if let Ok(mut st) = conn.prepare(
         "SELECT DISTINCT team_name FROM league_tables AS t WHERE season=(SELECT season FROM leagues l WHERE l.league_slug=t.league_slug) ORDER BY team_name ASC",
     ) {
         if let Ok(rows) = st.query_map([], |r| r.get::<_, String>(0)) {
             for name in rows.flatten() {
-                if !name.eq_ignore_ascii_case("Siege") {
+                if !name.is_empty() {
                     out.push(name);
                 }
             }
