@@ -3650,7 +3650,8 @@ fn main() -> Result<(), slint::PlatformError> {
         let wait_for_results = checking_results.clone();
         std::thread::spawn(move || {
             let work_root = locate_ai_work_root();
-            let mut last_scan = Instant::now() - Duration::from_secs(850);
+            let mut startup_done = false;
+            let mut last_sched_day: Option<chrono::NaiveDate> = None;
             let mut next_matchday = Instant::now();
             let mut retry_at=Instant::now();
             while !shut_bg.load(Ordering::SeqCst) {
@@ -3747,18 +3748,27 @@ fn main() -> Result<(), slint::PlatformError> {
                     });
                     continue;
                 }
-                // A short results poll can run alongside GPU work. It never waits
-                // for leaderboard pagination or scans other leagues.
+                // Data sync (standings, boards, fixtures, cloud pull) runs ONLY: once at startup,
+                // at 00:00 UTC on Tue/Wed/Fri (after Mon/Tue/Thu VPG games finalize), or manually.
+                // The Auto toggle gates GPU VOD processing only (worker thread below).
                 let manual_scan = scan_bg.swap(false, Ordering::SeqCst);
-                let automatic = auto_bg.load(Ordering::SeqCst);
-                let matchday = !manual_scan && automatic && Instant::now() >= next_matchday
-                    && db::matchday_pending(&db_bg);
-                if !matchday { checking_results.store(false,Ordering::SeqCst); }
-                if matchday || manual_scan || (automatic && last_scan.elapsed() >= Duration::from_secs(900)) {
-                    if matchday {
-                        checking_results.store(true, Ordering::SeqCst);
-                        next_matchday = Instant::now() + Duration::from_secs(45);
-                    } else { last_scan = Instant::now(); }
+                let now_utc = chrono::Utc::now();
+                let today = now_utc.date_naive();
+                let sync_day = matches!(
+                    chrono::Datelike::weekday(&now_utc),
+                    chrono::Weekday::Tue | chrono::Weekday::Wed | chrono::Weekday::Fri
+                );
+                let startup = !startup_done;
+                let scheduled = !startup && sync_day && last_sched_day != Some(today);
+                if startup || scheduled {
+                    // A startup sync on a sync day also satisfies that day's midnight sync.
+                    if sync_day { last_sched_day = Some(today); }
+                    startup_done = true;
+                }
+                let _ = &auto_bg;
+                let matchday = false;
+                checking_results.store(false,Ordering::SeqCst);
+                if manual_scan || startup || scheduled {
                     let handle=ui_bg.clone();
                     let _=slint::invoke_from_event_loop(move||if let Some(u)=handle.upgrade(){
                         if !matchday {u.set_sync_running(true);}
