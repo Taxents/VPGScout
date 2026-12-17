@@ -33,6 +33,7 @@ mod private;
 mod rating;
 mod runs;
 mod squad;
+mod standalone_sync;
 mod tactics_sql;
 mod update;
 mod vpg_api;
@@ -1742,6 +1743,18 @@ fn main() -> Result<(), slint::PlatformError> {
         println!("VPGScout {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
     }
+    if command.as_deref() == Some(std::ffi::OsStr::new("--standalone-sync")) {
+        let db_path=args.next().map(PathBuf::from).unwrap_or_else(locate_db_path);
+        match standalone_sync::sync_vpg_and_cloud(&db_path) {
+            Ok(report)=>println!("{report}"),
+            Err(e)=>{eprintln!("Sync failed. {e}");std::process::exit(1);}
+        }
+        match rating::refresh_ratings(&db_path,true) {
+            Ok((n,changed))=>println!("{n} scouting cards. Rebuilt {changed}."),
+            Err(e)=>{eprintln!("Scouting update failed. {e}");std::process::exit(1);}
+        }
+        return Ok(());
+    }
     if command.as_deref() == Some(std::ffi::OsStr::new("--check-update")) {
         let st = update::check(&|_| {});
         println!("{st:?}");
@@ -1773,6 +1786,7 @@ fn main() -> Result<(), slint::PlatformError> {
             .expect("Tokio runtime failed"),
     );
     let db_path = locate_db_path();
+    let _ = standalone_sync::ensure_db_initialized(&db_path);
     let runs_dir = locate_runs_dir();
     let modern=worker_ipc::enabled(&db_path);
     let warm=count_indexed_players(&db_path)>0;
@@ -3294,7 +3308,7 @@ fn main() -> Result<(), slint::PlatformError> {
         });
     }
     let queue_shutdown = Arc::new(AtomicBool::new(false));
-    let queue_scan_trigger = Arc::new(AtomicBool::new(false));
+    let queue_scan_trigger = Arc::new(AtomicBool::new(!warm));
     let request_db=scouting_queue::library(&db_path);
     scouting_queue::refresh(&ui,&request_db);
     if ui.get_pending_reports()>0{ui.set_report_status("Restoring queued scouting requests…".into());}
@@ -3753,7 +3767,7 @@ fn main() -> Result<(), slint::PlatformError> {
                     let report=if modern {
                         let method=if manual_scan{"sync"}else if matchday{"matchday"}else{"scan"};
                         worker_ipc::call(&db_bg,method,serde_json::json!({})).ok()
-                    } else {
+                    } else if work_root.join("siege_ai_v2/auto_queue.py").is_file() {
                         spawn_hidden_python(&work_root,&[
                         "-m","siege_ai_v2.auto_queue","--action",if manual_scan{"sync"}else if matchday{"matchday"}else{"scan"},
                         "--db-path",&db_bg.to_string_lossy(),
@@ -3763,6 +3777,8 @@ fn main() -> Result<(), slint::PlatformError> {
                         *scan_pid.lock().unwrap()=None;
                         result.ok().filter(|o|o.status.success())
                     }).and_then(|o|serde_json::from_slice::<serde_json::Value>(&o.stdout).ok())
+                    } else {
+                        standalone_sync::sync_vpg_and_cloud(&db_bg).ok()
                     };
                     checking_results.store(false,Ordering::SeqCst);
                     if matchday {
