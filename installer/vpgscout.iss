@@ -8,6 +8,9 @@
 #ifndef ExePath
   #define ExePath "..\out\VPGScout.exe"
 #endif
+#ifndef RuntimeDir
+  #define RuntimeDir "..\out\runtime"
+#endif
 
 [Setup]
 AppId={{8E9B7F4A-5C21-4E2A-9D31-7A6F5E1B8C90}
@@ -34,6 +37,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#ExePath}"; DestDir: "{app}"; DestName: "{#MyAppExeName}"; Flags: ignoreversion
+Source: "{#RuntimeDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

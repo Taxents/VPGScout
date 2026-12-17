@@ -9,6 +9,7 @@ export interface OfficialFixture {
   is_complete: boolean;
   is_forfeit: boolean;
   participant_ids: number[];
+  participant_teams?: Record<string, number>;
 }
 
 export interface TeamTacticRow {
@@ -337,6 +338,21 @@ export function validateAndSanitizePayload(
     };
   });
 
+  const playerIds = new Set<number>();
+  for (const p of playerTactics) {
+    if (playerIds.has(p.vpg_user_id)) {
+      throw new Error(`Duplicate player_tactics vpg_user_id ${p.vpg_user_id}`);
+    }
+    playerIds.add(p.vpg_user_id);
+  }
+  const eaIds = new Set<number>();
+  for (const e of eaStats) {
+    if (eaIds.has(e.vpg_user_id)) {
+      throw new Error(`Duplicate ea_stats vpg_user_id ${e.vpg_user_id}`);
+    }
+    eaIds.add(e.vpg_user_id);
+  }
+
   const rawAliases = obj.aliases ?? [];
   if (!Array.isArray(rawAliases) || rawAliases.length > 22) {
     throw new Error("aliases must be an array of at most 22 rows");
@@ -410,6 +426,31 @@ export function shouldOverwrite(
   };
 }
 
+function parseCachedParticipants(raw: unknown): { ids: number[]; teams: Record<string, number> } {
+  try {
+    const parsed = JSON.parse(String(raw || "[]"));
+    if (Array.isArray(parsed)) {
+      return { ids: parsed.filter((x) => typeof x === "number" && Number.isInteger(x) && x > 0), teams: {} };
+    }
+    if (parsed && typeof parsed === "object") {
+      const obj = parsed as Record<string, unknown>;
+      const ids = Array.isArray(obj.ids)
+        ? obj.ids.filter((x): x is number => typeof x === "number" && Number.isInteger(x) && x > 0)
+        : [];
+      const teams: Record<string, number> = {};
+      if (obj.teams && typeof obj.teams === "object" && !Array.isArray(obj.teams)) {
+        for (const [k, v] of Object.entries(obj.teams as Record<string, unknown>)) {
+          if (typeof v === "number" && Number.isInteger(v) && v > 0) teams[k] = v;
+        }
+      }
+      return { ids, teams };
+    }
+  } catch {
+    // ignore malformed cache
+  }
+  return { ids: [], teams: {} };
+}
+
 /**
  * Independently verify the match against official VPG Public API (cached in D1 for 24h).
  */
@@ -430,7 +471,12 @@ export async function verifyAgainstOfficialVpg(
   let fixture: OfficialFixture | null = null;
   if (cached && typeof cached.fetched_at === "string") {
     const ageMs = Date.now() - Date.parse(cached.fetched_at);
-    if (Number.isFinite(ageMs) && ageMs < 24 * 60 * 60 * 1000) {
+    const cachedParticipants = parseCachedParticipants(cached.participant_ids_json);
+    if (
+      Number.isFinite(ageMs) &&
+      ageMs < 24 * 60 * 60 * 1000 &&
+      cachedParticipants.ids.length > 0
+    ) {
       fixture = {
         match_id: Number(cached.match_id),
         home_team_id: Number(cached.home_team_id),
@@ -439,7 +485,8 @@ export async function verifyAgainstOfficialVpg(
         away_score: Number(cached.away_score),
         is_complete: Number(cached.is_complete) === 1,
         is_forfeit: Number(cached.is_forfeit) === 1,
-        participant_ids: JSON.parse(String(cached.participant_ids_json || "[]")),
+        participant_ids: cachedParticipants.ids,
+        participant_teams: cachedParticipants.teams,
       };
     }
   }
@@ -470,22 +517,35 @@ export async function verifyAgainstOfficialVpg(
       throw new Error(`Official VPG match ${sub.match_id} is incomplete or malformed`);
     }
 
+    const dataUrl = `${vpgApiBase.replace(/\/$/, "")}/matches/${sub.match_id}/data/`;
+    const dataResp = await fetch(dataUrl, {
+      headers: { Accept: "application/json", "User-Agent": "VPGScout-CloudVerifier/1.0" },
+    });
+    if (!dataResp.ok) {
+      throw new Error(`Official VPG lineup ${sub.match_id} unavailable (HTTP ${dataResp.status})`);
+    }
+    const dataRaw = (await dataResp.json()) as unknown;
+    const dataRows = Array.isArray(dataRaw)
+      ? dataRaw
+      : dataRaw && typeof dataRaw === "object" && Array.isArray((dataRaw as Record<string, unknown>).data)
+        ? ((dataRaw as Record<string, unknown>).data as unknown[])
+        : [];
     const participantIds = new Set<number>();
-    const extractIds = (arr: unknown) => {
-      if (!Array.isArray(arr)) return;
-      for (const item of arr) {
-        if (item && typeof item === "object") {
-          const r = item as Record<string, unknown>;
-          const uid = Number(r.user_id ?? r.vpg_user_id ?? r.player_id ?? r.id ?? 0);
-          if (uid > 0) participantIds.add(uid);
+    const participantTeams: Record<string, number> = {};
+    for (const item of dataRows) {
+      if (item && typeof item === "object") {
+        const r = item as Record<string, unknown>;
+        const uid = Number(r.user_id ?? r.vpg_user_id ?? r.player_id ?? 0);
+        if (uid > 0) {
+          participantIds.add(uid);
+          const tid = Number(r.team_id ?? 0);
+          if (tid > 0) participantTeams[String(uid)] = tid;
         }
       }
-    };
-    extractIds(m.lineups);
-    extractIds(m.home_lineup);
-    extractIds(m.away_lineup);
-    extractIds(m.players);
-    extractIds(m.stats);
+    }
+    if (participantIds.size === 0) {
+      throw new Error(`Official VPG lineup ${sub.match_id} is empty`);
+    }
 
     fixture = {
       match_id: sub.match_id,
@@ -496,6 +556,7 @@ export async function verifyAgainstOfficialVpg(
       is_complete: isComplete,
       is_forfeit: isForfeit,
       participant_ids: Array.from(participantIds),
+      participant_teams: participantTeams,
     };
 
     await db
@@ -513,7 +574,7 @@ export async function verifyAgainstOfficialVpg(
         fixture.away_score,
         fixture.is_complete ? 1 : 0,
         fixture.is_forfeit ? 1 : 0,
-        JSON.stringify(fixture.participant_ids),
+        JSON.stringify({ ids: fixture.participant_ids, teams: participantTeams }),
         new Date().toISOString(),
       )
       .run();
@@ -535,6 +596,10 @@ export async function verifyAgainstOfficialVpg(
     for (const p of sub.player_tactics) {
       if (!allowed.has(p.vpg_user_id)) {
         throw new Error(`Player ${p.vpg_user_id} is not an official participant in match ${sub.match_id}`);
+      }
+      const officialTeam = fixture.participant_teams?.[String(p.vpg_user_id)];
+      if (officialTeam !== undefined && officialTeam !== p.team_id) {
+        throw new Error(`Player ${p.vpg_user_id} is not on that official team in match ${sub.match_id}`);
       }
     }
     for (const e of sub.ea_stats) {

@@ -158,10 +158,63 @@ def ensure_cloud_tables(conn: sqlite3.Connection) -> None:
             updated_utc TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )"""
     )
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS cloud_upload_state(
+            match_id INTEGER PRIMARY KEY,
+            engine_version TEXT NOT NULL,
+            quality_score REAL NOT NULL,
+            last_result TEXT NOT NULL DEFAULT '',
+            sync_seq INTEGER NOT NULL DEFAULT 0,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )"""
+    )
     if _table_exists(conn, "studio_data_version"):
         conn.execute(
             "INSERT OR IGNORE INTO studio_data_version(key,val,updated_utc) VALUES('cloud_sync_seq',0,CURRENT_TIMESTAMP)"
         )
+
+
+def _normalized_engine_version(raw: object) -> str:
+    text = str(raw or "").strip()
+    if _parse_semver(text) and compare_semver(text, ENGINE_VERSION) >= 0:
+        return text
+    return ENGINE_VERSION
+
+
+def _payload_quality(payload: dict[str, Any]) -> float:
+    return compute_quality_score(
+        float(payload.get("clean_ratio") or 0.0),
+        float(payload.get("attribution_ratio") or 0.0),
+        int(payload.get("live_ticks") or 0),
+        bool(payload.get("ea_verified")),
+    )
+
+
+def _record_upload_state(
+    conn: sqlite3.Connection,
+    match_id: int,
+    engine_version: str,
+    quality: float,
+    result: str,
+    sync_seq: int = 0,
+) -> None:
+    try:
+        ensure_cloud_tables(conn)
+        with conn:
+            conn.execute(
+                """INSERT INTO cloud_upload_state
+                   (match_id,engine_version,quality_score,last_result,sync_seq,updated_at)
+                   VALUES(?,?,?,?,?,CURRENT_TIMESTAMP)
+                   ON CONFLICT(match_id) DO UPDATE SET
+                     engine_version=excluded.engine_version,
+                     quality_score=excluded.quality_score,
+                     last_result=excluded.last_result,
+                     sync_seq=excluded.sync_seq,
+                     updated_at=CURRENT_TIMESTAMP""",
+                (int(match_id), engine_version, float(quality), result[:80], int(sync_seq or 0)),
+            )
+    except Exception:
+        pass
 
 
 def _resolve_team_ids(conn: sqlite3.Connection, match_id: int, home_slug: str, away_slug: str) -> tuple[int, int]:
@@ -251,14 +304,9 @@ def build_official_match_payload(
     revision_sha = str(run[0])
     source_type = str(run[1] or "")
     source_key = str(run[2] or "")
-    raw_engine = str(run[3] or ENGINE_VERSION)
     # Older local runtimes recorded their packaging version (3.0.0) in this
     # column. Only publish versions at or above the current cloud engine.
-    engine_version = (
-        raw_engine
-        if _parse_semver(raw_engine) and compare_semver(raw_engine, ENGINE_VERSION) >= 0
-        else ENGINE_VERSION
-    )
+    engine_version = _normalized_engine_version(run[3])
     live_ticks = max(0, int(run[4] or 0))
     supported_ticks = max(0, int(run[5] or 0))
     clean_ratio = round(min(1.0, supported_ticks / max(1, live_ticks)), 4) if live_ticks > 0 else 0.0
@@ -453,6 +501,7 @@ def upload_match_to_cloud(
                 resp_bytes = resp.read(65536)
         data = json.loads(resp_bytes.decode("utf-8"))
         data["http_status"] = status
+        _record_if_final(conn, match_id, payload, data)
         return data
     except urllib.error.HTTPError as exc:
         try:
@@ -460,10 +509,97 @@ def upload_match_to_cloud(
         except Exception:
             err_body = {"ok": False, "error": f"http_{exc.code}"}
         err_body["http_status"] = int(exc.code)
+        _record_if_final(conn, match_id, payload, err_body)
         return err_body
     except Exception as exc:
         LOG.info("cloud upload deferred match=%s (%s)", match_id, type(exc).__name__)
         return {"ok": False, "deferred": True, "reason": type(exc).__name__}
+
+
+def _record_if_final(conn: sqlite3.Connection, match_id: int, payload: dict[str, Any], result: dict[str, Any]) -> None:
+    if not isinstance(result, dict) or not result.get("ok"):
+        return
+    reason = str(result.get("reason") or "")
+    if result.get("accepted") is True or reason.startswith(("not_better_quality", "stale_engine")):
+        _record_upload_state(
+            conn,
+            match_id,
+            str(payload.get("engine_version") or ENGINE_VERSION),
+            _payload_quality(payload),
+            "accepted" if result.get("accepted") is True else reason,
+            int(result.get("sync_seq") or 0),
+        )
+
+
+def sync_published_to_cloud(
+    db_path: str | os.PathLike[str],
+    *,
+    limit: int = 25,
+    base_url: str | None = None,
+) -> dict[str, Any]:
+    """Upload any published local match the cloud has not recorded yet.
+
+    Runs in the background from the worker so every installed engine contributes
+    its verified compute to the single shared master database. Already-synced
+    records and records already present in the pulled cloud cache are skipped.
+    """
+    uploaded = 0
+    skipped = 0
+    failed = 0
+    deferred = False
+    with closing(sqlite3.connect(str(db_path), timeout=10)) as conn:
+        ensure_cloud_tables(conn)
+        try:
+            rows = conn.execute(
+                """SELECT a.match_id, COALESCE(NULLIF(f.kickoff_utc,''),'')
+                   FROM video_active a
+                   JOIN match_video_runs r USING(match_id,revision_sha)
+                   LEFT JOIN fixtures f ON f.match_id=a.match_id
+                   WHERE r.status='PUBLISHED'
+                   ORDER BY COALESCE(NULLIF(f.kickoff_utc,''),'') DESC, a.match_id DESC"""
+            ).fetchall()
+        except Exception:
+            return {"uploaded": 0, "skipped": 0, "failed": 0, "deferred": False}
+        for mid, _kickoff in rows:
+            if uploaded + failed >= max(0, int(limit)):
+                break
+            mid = int(mid)
+            try:
+                payload = build_official_match_payload(conn, mid)
+            except Exception:
+                failed += 1
+                continue
+            engine = str(payload.get("engine_version") or ENGINE_VERSION)
+            quality = _payload_quality(payload)
+            state = conn.execute(
+                "SELECT engine_version, quality_score, last_result FROM cloud_upload_state WHERE match_id=?",
+                (mid,),
+            ).fetchone()
+            if state and compare_semver(engine, str(state[0])) <= 0 and float(state[1]) >= quality - 0.0001:
+                if state[2] in ("accepted", "cloud_present") or str(state[2]).startswith(
+                    ("not_better_quality", "stale_engine")
+                ):
+                    skipped += 1
+                    continue
+            cached = conn.execute(
+                "SELECT engine_version, quality_score FROM cloud_master_matches WHERE match_id=?",
+                (mid,),
+            ).fetchone()
+            if cached and compare_semver(str(cached[0]), engine) >= 0 and float(cached[1]) >= quality - 0.0001:
+                _record_upload_state(conn, mid, str(cached[0]), float(cached[1]), "cloud_present")
+                skipped += 1
+                continue
+            res = upload_match_to_cloud(conn, mid, base_url=base_url)
+            if res.get("accepted") is True:
+                uploaded += 1
+            elif res.get("http_status") == 429 or res.get("deferred"):
+                deferred = True
+                break
+            elif res.get("ok"):
+                skipped += 1
+            else:
+                failed += 1
+    return {"uploaded": uploaded, "skipped": skipped, "failed": failed, "deferred": deferred}
 
 
 def upload_match_async(db_path: str | os.PathLike[str], match_id: int, *, base_url: str | None = None) -> None:

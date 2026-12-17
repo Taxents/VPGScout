@@ -6,6 +6,7 @@ use rusqlite::{params, OptionalExtension};
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::sync::Semaphore;
@@ -19,7 +20,9 @@ const HTTP_CONCURRENCY: usize = 32;
 const BOARD_FRESH_HOURS: i64 = 24;
 const STANDINGS_FRESH_HOURS: i64 = 2;
 const FIXTURE_FRESH_HOURS: i64 = 24;
-const LINEUP_BATCH: usize = 30;
+const LINEUP_FULL_SYNC_BATCH: usize = 600;
+const LINEUP_BACKGROUND_BATCH: usize = 150;
+const SYNC_REQUEST_BUDGET: usize = 8000;
 
 const DEFAULT_LEAGUES: &[(&str, &str, &str, i32, f64, &str)] = &[
     ("Esports-Premier-PS5", "EU Esports Premier", "S20", 1, 1.00, "stats_only"),
@@ -408,6 +411,9 @@ struct Fetcher {
     client: reqwest::Client,
     sem: Arc<Semaphore>,
     cooldown: Arc<Mutex<Option<Instant>>>,
+    requests: Arc<AtomicUsize>,
+    failures: Arc<AtomicUsize>,
+    max_requests: usize,
 }
 
 impl Fetcher {
@@ -423,7 +429,27 @@ impl Fetcher {
         }
     }
 
+    fn note_failure(&self) {
+        let n = self.failures.fetch_add(1, Ordering::Relaxed) + 1;
+        if n >= 8 {
+            let until = Instant::now() + Duration::from_secs(30);
+            let mut cd = self.cooldown.lock().unwrap();
+            if cd.map_or(true, |t| t < until) {
+                *cd = Some(until);
+            }
+        }
+    }
+
     async fn get_json(&self, url: &str) -> Option<Value> {
+        if self
+            .requests
+            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
+                if n < self.max_requests { Some(n + 1) } else { None }
+            })
+            .is_err()
+        {
+            return None;
+        }
         for attempt in 0..3u64 {
             self.wait_cooldown().await;
             let permit = self.sem.acquire().await.ok()?;
@@ -436,7 +462,13 @@ impl Fetcher {
             drop(permit);
             match response {
                 Ok(resp) if resp.status().is_success() => {
-                    return resp.json::<Value>().await.ok();
+                    match resp.json::<Value>().await {
+                        Ok(value) => {
+                            self.failures.store(0, Ordering::Relaxed);
+                            return Some(value);
+                        }
+                        Err(_) => self.note_failure(),
+                    }
                 }
                 Ok(resp) if matches!(resp.status().as_u16(), 429 | 503) => {
                     let retry = resp
@@ -453,6 +485,7 @@ impl Fetcher {
                     }
                 }
                 _ => {
+                    self.note_failure();
                     if attempt < 2 {
                         tokio::time::sleep(Duration::from_millis(250 * (attempt + 1))).await;
                     }
@@ -470,10 +503,18 @@ fn make_fetcher() -> Result<Fetcher, String> {
         .pool_max_idle_per_host(HTTP_CONCURRENCY)
         .build()
         .map_err(|e| e.to_string())?;
+    let max_requests = std::env::var("VPG_SYNC_MAX_REQUESTS")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .filter(|n| *n >= 200)
+        .unwrap_or(SYNC_REQUEST_BUDGET);
     Ok(Fetcher {
         client,
         sem: Arc::new(Semaphore::new(HTTP_CONCURRENCY)),
         cooldown: Arc::new(Mutex::new(None)),
+        requests: Arc::new(AtomicUsize::new(0)),
+        failures: Arc::new(AtomicUsize::new(0)),
+        max_requests,
     })
 }
 
@@ -1316,7 +1357,19 @@ fn apply_lineup(db_path: &Path, item: &LineupFetch, now: &str) {
                             break;
                         }
                         let team_id = p.get("team_id").and_then(Value::as_i64).unwrap_or(0);
-                        let Some(team) = clubs.get(&team_id) else {
+                        let team = clubs.get(&team_id).or_else(|| {
+                            let reported = canonical_name(&j_str(p, &["team_name"]));
+                            if reported.is_empty() {
+                                None
+                            } else if reported == canonical_name(&fixture.home) {
+                                home_id.and_then(|id| clubs.get(&id))
+                            } else if reported == canonical_name(&fixture.away) {
+                                away_id.and_then(|id| clubs.get(&id))
+                            } else {
+                                None
+                            }
+                        });
+                        let Some(team) = team else {
                             ids_ok = false;
                             break;
                         };
@@ -1409,10 +1462,13 @@ fn apply_lineup(db_path: &Path, item: &LineupFetch, now: &str) {
     }
 
     let Ok(tx) = conn.transaction() else { return };
+    if state == "complete" {
+        let _ = tx.execute("DELETE FROM player_matches WHERE match_id=?1", params![item.mid]);
+    }
     if state == "complete" || state == "partial" {
         for r in &parsed_rows {
             let _ = tx.execute(
-                "INSERT OR IGNORE INTO player_matches(
+                "INSERT OR REPLACE INTO player_matches(
                     match_id,username,vpg_user_id,season,league_slug,match_date,team_name,team_slug,opponent,
                     team_formation,team_gf,team_ga,team_result,position,position_idx,position_group,match_rating,
                     goals,assists,shots,passes_made,tackles_made,interceptions,possession_won,saves,clean_sheet,
@@ -1925,75 +1981,13 @@ fn sync_vpg_and_cloud_with(db_path: &Path, force: bool) -> Result<Value, String>
             }
         }
 
-        // 4. Hydrate a bounded batch of pending lineups so player histories stay current.
-        let pending: Vec<i64> = open_conn(db_path)
-            .ok()
-            .map(|c| {
-                c.prepare(
-                    "SELECT f.match_id FROM fixtures f JOIN leagues l USING(league_slug)
-                     LEFT JOIN lineup_checks c USING(match_id)
-                     LEFT JOIN lineup_health h USING(match_id)
-                     WHERE f.status='complete' AND f.is_forfeit=0
-                       AND f.home_score IS NOT NULL AND f.away_score IS NOT NULL
-                       AND f.season=l.season AND l.sync_mode IN ('full_vod','stats_only')
-                       AND julianday(f.kickoff_utc)<=julianday('now')
-                       AND f.data_synced=0
-                       AND (c.checked_utc IS NULL OR julianday(c.checked_utc)<=julianday('now','-1 day'))
-                       AND (h.state IS NULL OR h.state NOT IN ('empty','partial','unavailable')
-                            OR c.checked_utc IS NULL
-                            OR julianday(c.checked_utc)<=julianday('now','-1 day'))
-                     ORDER BY (lower(f.home_team)='siege' OR lower(f.away_team)='siege') DESC,
-                       CASE WHEN c.checked_utc IS NULL THEN 0 ELSE 1 END,
-                       f.kickoff_utc DESC, f.match_id DESC LIMIT ?1",
-                )
-                .ok()
-                .and_then(|mut st| {
-                    st.query_map(params![LINEUP_BATCH as i64], |r| r.get::<_, i64>(0))
-                        .ok()
-                        .map(|rows| rows.flatten().collect())
-                })
-                .unwrap_or_default()
-            })
-            .unwrap_or_default();
-        let mut lineups_saved = 0usize;
-        if !pending.is_empty() {
-            let mut set = JoinSet::new();
-            for mid in pending {
-                let f = fetcher.clone();
-                set.spawn(async move { fetch_lineup(f, mid).await });
-            }
-            let now_lineups = now_iso();
-            while let Some(joined) = set.join_next().await {
-                if let Ok(item) = joined {
-                    let before: i64 = open_conn(db_path)
-                        .ok()
-                        .and_then(|c| {
-                            c.query_row(
-                                "SELECT COUNT(*) FROM player_matches WHERE match_id=?1",
-                                params![item.mid],
-                                |r| r.get(0),
-                            )
-                            .ok()
-                        })
-                        .unwrap_or(0);
-                    apply_lineup(db_path, &item, &now_lineups);
-                    let after: i64 = open_conn(db_path)
-                        .ok()
-                        .and_then(|c| {
-                            c.query_row(
-                                "SELECT COUNT(*) FROM player_matches WHERE match_id=?1",
-                                params![item.mid],
-                                |r| r.get(0),
-                            )
-                            .ok()
-                        })
-                        .unwrap_or(before);
-                    if after > before {
-                        lineups_saved += (after - before) as usize;
-                    }
-                }
-            }
-        }
+        // 4. Backfill official per-match player data like siege.best, in bounded batches.
+        let lineups_saved = run_lineup_batch(
+            &fetcher,
+            db_path,
+            if force { 4000 } else { LINEUP_FULL_SYNC_BATCH },
+        )
+        .await;
 
         // The cloud pull ran before the league sync.
         if let Ok(conn) = open_conn(db_path) {
@@ -2036,6 +2030,106 @@ pub fn sync_cloud_only(db_path: &Path) -> Result<usize, String> {
         }
         Ok(applied)
     })
+}
+
+/// Background step: pull cloud updates and backfill official match/player rows.
+pub fn background_sync(db_path: &Path, lineup_limit: Option<usize>) -> Result<(usize, usize), String> {
+    ensure_db_initialized(db_path)?;
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|e| e.to_string())?;
+    rt.block_on(async {
+        let fetcher = make_fetcher()?;
+        let cloud_applied = sync_cloud(fetcher.clone(), db_path).await;
+        let lineup_rows = run_lineup_batch(
+            &fetcher,
+            db_path,
+            lineup_limit.unwrap_or(LINEUP_BACKGROUND_BATCH),
+        )
+        .await;
+        if cloud_applied > 0 || lineup_rows > 0 {
+            if let Ok(conn) = open_conn(db_path) {
+                let _ = conn.execute(
+                    "UPDATE studio_data_version SET val=val+1, updated_utc=CURRENT_TIMESTAMP WHERE key='vpg_rev'",
+                    [],
+                );
+            }
+        }
+        Ok((cloud_applied, lineup_rows))
+    })
+}
+
+async fn run_lineup_batch(fetcher: &Fetcher, db_path: &Path, limit: usize) -> usize {
+    if limit == 0 {
+        return 0;
+    }
+    let pending: Vec<i64> = open_conn(db_path)
+        .ok()
+        .map(|c| {
+            c.prepare(
+                "SELECT f.match_id FROM fixtures f JOIN leagues l USING(league_slug)
+                 LEFT JOIN lineup_checks c USING(match_id)
+                 WHERE f.status='complete' AND f.is_forfeit=0
+                   AND f.home_score IS NOT NULL AND f.away_score IS NOT NULL
+                   AND f.season=l.season AND l.sync_mode IN ('full_vod','stats_only')
+                   AND julianday(f.kickoff_utc)<=julianday('now')
+                   AND (SELECT COUNT(*) FROM player_matches p WHERE p.match_id=f.match_id) <> 22
+                   AND (c.checked_utc IS NULL OR julianday(c.checked_utc)<=julianday('now','-1 day'))
+                 ORDER BY (lower(f.home_team)='siege' OR lower(f.away_team)='siege') DESC,
+                   CASE WHEN c.checked_utc IS NULL THEN 0 ELSE 1 END,
+                   f.kickoff_utc DESC, f.match_id DESC LIMIT ?1",
+            )
+            .ok()
+            .and_then(|mut st| {
+                st.query_map(params![limit as i64], |r| r.get::<_, i64>(0))
+                    .ok()
+                    .map(|rows| rows.flatten().collect())
+            })
+            .unwrap_or_default()
+        })
+        .unwrap_or_default();
+    if pending.is_empty() {
+        return 0;
+    }
+    let mut saved = 0usize;
+    let mut set = JoinSet::new();
+    for mid in pending {
+        let f = fetcher.clone();
+        set.spawn(async move { fetch_lineup(f, mid).await });
+    }
+    let now_lineups = now_iso();
+    while let Some(joined) = set.join_next().await {
+        if let Ok(item) = joined {
+            let before: i64 = open_conn(db_path)
+                .ok()
+                .and_then(|c| {
+                    c.query_row(
+                        "SELECT COUNT(*) FROM player_matches WHERE match_id=?1",
+                        params![item.mid],
+                        |r| r.get(0),
+                    )
+                    .ok()
+                })
+                .unwrap_or(0);
+            apply_lineup(db_path, &item, &now_lineups);
+            let after: i64 = open_conn(db_path)
+                .ok()
+                .and_then(|c| {
+                    c.query_row(
+                        "SELECT COUNT(*) FROM player_matches WHERE match_id=?1",
+                        params![item.mid],
+                        |r| r.get(0),
+                    )
+                    .ok()
+                })
+                .unwrap_or(before);
+            if after > before {
+                saved += (after - before) as usize;
+            }
+        }
+    }
+    saved
 }
 
 #[cfg(test)]

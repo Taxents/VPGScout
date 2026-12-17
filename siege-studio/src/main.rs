@@ -84,7 +84,13 @@ fn locate_ai_work_root() -> PathBuf {
 }
 
 fn spawn_hidden_python(work_root: &Path, args: &[&str]) -> std::io::Result<std::process::Child> {
-    let mut cmd = std::process::Command::new("python");
+    let bundled = work_root.join(if cfg!(windows) {
+        "siege-studio/runtime/v3/Scripts/python.exe"
+    } else {
+        "siege-studio/runtime/v3/bin/python"
+    });
+    let python = if bundled.is_file() { bundled } else { PathBuf::from("python") };
+    let mut cmd = std::process::Command::new(python);
     cmd.env("PYTHONUTF8","1").current_dir(work_root)
         .args(args)
         .stdout(std::process::Stdio::piped())
@@ -3785,14 +3791,15 @@ fn main() -> Result<(), slint::PlatformError> {
                     });
                     continue;
                 }
-                // Keep verified cloud data fresh even when a full VPG league scan is not due.
+                // Keep cloud data fresh and gradually backfill official match/player data.
                 if last_cloud_pull.elapsed() >= Duration::from_secs(600) {
                     last_cloud_pull = Instant::now();
-                    let applied = standalone_sync::sync_cloud_only(&db_bg).unwrap_or(0);
-                    if applied > 0 {
+                    let (cloud_applied, lineup_rows) =
+                        standalone_sync::background_sync(&db_bg, None).unwrap_or((0, 0));
+                    if cloud_applied > 0 || lineup_rows > 0 {
                         let _ = rating::refresh_ratings(&db_bg, false);
                         let handle=ui_bg.clone();
-                        let _=slint::invoke_from_event_loop(move||if let Some(u)=handle.upgrade(){
+                        let _= slint::invoke_from_event_loop(move||if let Some(u)=handle.upgrade(){
                             scouting_videos::invalidate();
                             if u.get_active_tab()==3{u.invoke_refresh_scouting();}
                             if u.get_active_tab()==4{u.invoke_load_club(u.get_club_slug());}

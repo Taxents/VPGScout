@@ -94,11 +94,15 @@ class Service:
 
     def _initial_cloud_sync(self):
         try:
-            from .cloud.sync import sync_from_cloud
+            from .cloud.sync import sync_from_cloud, sync_published_to_cloud
             with closing(connect(self.db)) as c:
                 res=sync_from_cloud(c)
                 if res.get("applied"):
                     LOG.info("cloud startup sync applied=%s seq=%s",res["applied"],res.get("next_seq"))
+            up=sync_published_to_cloud(self.db, limit=25)
+            if up.get("uploaded") or up.get("failed"):
+                LOG.info("cloud upload backlog uploaded=%s skipped=%s failed=%s",
+                         up.get("uploaded"),up.get("skipped"),up.get("failed"))
         except Exception as exc:
             LOG.info("cloud startup sync skipped (%s)",type(exc).__name__)
 
@@ -473,6 +477,13 @@ class Service:
                         cloud_res=sync_from_cloud(c)
                         if isinstance(results,dict):
                             results["cloud_applied"]=int(cloud_res.get("applied") or 0)
+                    except Exception:
+                        pass
+                    try:
+                        from .cloud.sync import sync_published_to_cloud
+                        up=sync_published_to_cloud(self.db, limit=25)
+                        if isinstance(results,dict):
+                            results["cloud_uploaded"]=int(up.get("uploaded") or 0)
                     except Exception:
                         pass
                     return results

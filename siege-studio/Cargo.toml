@@ -1,6 +1,6 @@
 ﻿[package]
 name = "vpgscout"
-version = "3.0.6"
+version = "3.0.7"
 edition = "2021"
 description = "VPGScout â€” 11v11 player and team scouting"
 build = "build.rs"
@@ -36,4 +36,5 @@ opt-level = 3
 lto = "thin"
 codegen-units = 1
 strip = true
+
 

@@ -10,6 +10,7 @@ export interface Env {
   VPG_PUBLIC_API_BASE: string;
   MAX_SUBMITS_PER_HOUR: string;
   MAX_SYNCS_PER_HOUR: string;
+  MAX_GLOBAL_SUBMITS_PER_HOUR?: string;
   MIN_ENGINE_VERSION: string;
 }
 
@@ -21,6 +22,7 @@ const SECURITY_HEADERS: Record<string, string> = {
   "X-Frame-Options": "DENY",
   "Cache-Control": "no-store",
   "Referrer-Policy": "no-referrer",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
 };
 
 function jsonResp(data: unknown, status = 200): Response {
@@ -195,6 +197,10 @@ export default {
         if (!ct.startsWith("application/json")) {
           return jsonResp({ ok: false, error: "unsupported_media_type" }, 415);
         }
+        const origin = (request.headers.get("origin") ?? "").trim();
+        if (origin && origin !== "https://vpgscout-cloud.taxents.workers.dev") {
+          return jsonResp({ ok: false, error: "forbidden_origin" }, 403);
+        }
         const contentLen = Number(request.headers.get("content-length") ?? "0");
         if (contentLen > MAX_BODY_BYTES) {
           return jsonResp({ ok: false, error: "payload_too_large" }, 413);
@@ -205,6 +211,10 @@ export default {
         }
 
         const maxSubmits = Number(env.MAX_SUBMITS_PER_HOUR || "30");
+        const maxGlobalSubmits = Number(env.MAX_GLOBAL_SUBMITS_PER_HOUR || "500");
+        if (!(await checkRateLimit(env.DB, "submit-global", maxGlobalSubmits))) {
+          return jsonResp({ ok: false, error: "rate_limited_global" }, 429);
+        }
         if (!(await checkRateLimit(env.DB, `submit:${ipHash}`, maxSubmits))) {
           return jsonResp({ ok: false, error: "rate_limited" }, 429);
         }
@@ -220,6 +230,9 @@ export default {
         }
 
         const deviceHash = await sha256Hex(`dev:${deviceId}`);
+        if (!(await checkRateLimit(env.DB, `submit-dev:${deviceHash}`, maxSubmits))) {
+          return jsonResp({ ok: false, error: "rate_limited_device" }, 429);
+        }
         if (await isBanned(env.DB, ipHash, deviceHash)) {
           await logAudit(env.DB, submission.match_id, ipHash, deviceHash, submission.engine_version, 0, "rejected", "banned");
           return jsonResp({ ok: false, error: "forbidden" }, 403);

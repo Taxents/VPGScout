@@ -17,7 +17,12 @@ async fn vpg_get(c: &reqwest::Client, path: &str) -> Result<Value, String> {
         .await
         .map_err(|e| e.to_string())?;
     if !resp.status().is_success() {
-        return Err(format!("HTTP {} for {path}", resp.status()));
+        return Err(match resp.status().as_u16() {
+            404 => "No matching VPG player or club was found".to_string(),
+            400 => "Invalid VPG player or club name".to_string(),
+            429 => "VPG is rate-limiting requests. Try again shortly".to_string(),
+            code => format!("VPG request failed (HTTP {code})"),
+        });
     }
     resp.json::<Value>().await.map_err(|e| e.to_string())
 }

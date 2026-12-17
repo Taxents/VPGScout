@@ -8,6 +8,7 @@ from .sync import (
     fetch_and_apply_cloud_match,
     should_overwrite_local,
     sync_from_cloud,
+    sync_published_to_cloud,
     upload_match_async,
     upload_match_to_cloud,
 )
@@ -21,6 +22,7 @@ __all__ = [
     "fetch_and_apply_cloud_match",
     "should_overwrite_local",
     "sync_from_cloud",
+    "sync_published_to_cloud",
     "upload_match_async",
     "upload_match_to_cloud",
 ]
