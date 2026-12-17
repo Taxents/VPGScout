@@ -29,7 +29,7 @@ const MAX_EXE: u64 = 200 * 1024 * 1024;
 /// Minisign public key (second line of `vpgscout.pub`, starts with `RW`).
 /// Replace with your generated `minisign -G -W` public key before cutting the first release;
 /// until replaced, the updater refuses to install any downloaded binary.
-pub const PUBLIC_KEY: &str = "PLACEHOLDER-run-minisign-G-and-paste-pub-line-2";
+pub const PUBLIC_KEY: &str = "RWSbVhsYr63hud43AqNhDJ8VhNLGxENkq2RAyq8HW2KwsOBjBHHskIcL";
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Status {
@@ -489,8 +489,9 @@ mod tests {
     }
 
     #[test]
-    fn placeholder_key_refused() {
-        assert!(decode_minisign_pubkey(PUBLIC_KEY).is_err());
+    fn configured_pubkey_valid_and_placeholder_refused() {
+        assert!(decode_minisign_pubkey(PUBLIC_KEY).is_ok());
+        assert!(decode_minisign_pubkey("PLACEHOLDER-not-a-key").is_err());
     }
 
     #[test]
