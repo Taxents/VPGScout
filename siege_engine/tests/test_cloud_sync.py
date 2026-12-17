@@ -10,6 +10,7 @@ from siege_engine.cloud.sync import (
     build_official_match_payload,
     compute_quality_score,
     ensure_cloud_tables,
+    fetch_and_apply_cloud_match,
     should_overwrite_local,
     sync_from_cloud,
     upload_match_to_cloud,
@@ -213,6 +214,61 @@ class TestCloudSync(unittest.TestCase):
         self.assertTrue(res["skipped"])
         sres = sync_from_cloud(c, base_url="")
         self.assertTrue(sres["skipped"])
+
+    def test_fetch_and_apply_cloud_match_skips_gpu_only_when_same_or_newer_and_high_quality(self):
+        c_src = _make_db()
+        payload = build_official_match_payload(c_src, 1658025, device_id="pc1")
+        c_pc2 = sqlite3.connect(":memory:")
+
+        # 1. Older engine version in cloud -> returns None (PC2 should reprocess & upgrade)
+        def old_ver_get(url, headers, timeout):
+            return 200, json.dumps({
+                "ok": True,
+                "match_id": 1658025,
+                "sync_seq": 3,
+                "engine_version": "5.2.0",
+                "payload": dict(payload, engine_version="5.2.0"),
+            }).encode("utf-8")
+
+        self.assertIsNone(
+            fetch_and_apply_cloud_match(
+                c_pc2, 1658025, min_engine_version="6.0.0",
+                base_url="https://vpgscout-cloud.example.workers.dev",
+                http_get=old_ver_get,
+            )
+        )
+
+        # 2. Same version (6.0.0) & high quality in cloud -> returns hit (skips GPU!)
+        calls = {"n": 0}
+        def same_ver_get(url, headers, timeout):
+            calls["n"] += 1
+            return 200, json.dumps({
+                "ok": True,
+                "match_id": 1658025,
+                "sync_seq": 4,
+                "engine_version": "6.0.0",
+                "payload": payload,
+            }).encode("utf-8")
+
+        hit = fetch_and_apply_cloud_match(
+            c_pc2, 1658025, min_engine_version="6.0.0",
+            base_url="https://vpgscout-cloud.example.workers.dev",
+            http_get=same_ver_get,
+        )
+        self.assertIsNotNone(hit)
+        self.assertEqual(hit["engine_version"], "6.0.0")
+        self.assertFalse(hit["cached"])
+        self.assertEqual(calls["n"], 1)
+
+        # 3. Second check hits local cache with ZERO network calls
+        hit2 = fetch_and_apply_cloud_match(
+            c_pc2, 1658025, min_engine_version="6.0.0",
+            base_url="https://vpgscout-cloud.example.workers.dev",
+            http_get=same_ver_get,
+        )
+        self.assertIsNotNone(hit2)
+        self.assertTrue(hit2["cached"])
+        self.assertEqual(calls["n"], 1)
 
 
 if __name__ == "__main__":

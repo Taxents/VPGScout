@@ -590,3 +590,76 @@ def sync_from_cloud(
         "applied": applied,
         "skipped": skipped,
     }
+
+
+def fetch_and_apply_cloud_match(
+    conn: sqlite3.Connection,
+    match_id: int,
+    *,
+    min_engine_version: str = ENGINE_VERSION,
+    min_quality: float = 0.55,
+    base_url: str | None = None,
+    timeout: float = 8.0,
+    http_get: Callable[[str, dict[str, str], float], tuple[int, bytes]] | None = None,
+) -> dict[str, Any] | None:
+    """Check if another PC already processed `match_id` at >= min_engine_version & quality.
+
+    Checks local `cloud_master_matches` first (zero network), then queries
+    `GET /v1/matches/{match_id}` if needed. Returns the cloud record metadata if it
+    satisfies the version & quality floor (so local GPU processing can be skipped),
+    or None if this PC should process the match locally.
+    """
+    ensure_cloud_tables(conn)
+    mid = int(match_id)
+
+    row = conn.execute(
+        "SELECT sync_seq, engine_version, quality_score FROM cloud_master_matches WHERE match_id=?",
+        (mid,),
+    ).fetchone()
+    if row:
+        seq, ver, qual = int(row[0]), str(row[1]), float(row[2])
+        if compare_semver(ver, min_engine_version) >= 0 and qual >= float(min_quality):
+            return {"match_id": mid, "sync_seq": seq, "engine_version": ver, "quality_score": qual, "cached": True}
+
+    url = _cloud_base_url(base_url)
+    if not url:
+        return None
+
+    endpoint = f"{url}/v1/matches/{mid}"
+    headers = {"Accept": "application/json", "User-Agent": f"VPGScout/{ENGINE_VERSION}"}
+    try:
+        if http_get is not None:
+            status, resp_bytes = http_get(endpoint, headers, timeout)
+        else:
+            req = urllib.request.Request(endpoint, headers=headers, method="GET")
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                status = int(resp.status)
+                resp_bytes = resp.read(2 * 1024 * 1024)
+        if status != 200:
+            return None
+        item = json.loads(resp_bytes.decode("utf-8"))
+        if not item.get("ok"):
+            return None
+    except Exception:
+        return None
+
+    ver = str(item.get("engine_version") or "")
+    payload = item.get("payload") or {}
+    qual = compute_quality_score(
+        float(payload.get("clean_ratio") or 0.0),
+        float(payload.get("attribution_ratio") or 0.0),
+        int(payload.get("live_ticks") or 0),
+        bool(payload.get("ea_verified")),
+    )
+    with conn:
+        apply_cloud_match(conn, item)
+
+    if compare_semver(ver, min_engine_version) >= 0 and qual >= float(min_quality):
+        return {
+            "match_id": mid,
+            "sync_seq": int(item.get("sync_seq") or 0),
+            "engine_version": ver,
+            "quality_score": qual,
+            "cached": False,
+        }
+    return None

@@ -1,6 +1,6 @@
 [package]
 name = "vpgscout"
-version = "3.0.1"
+version = "3.0.2"
 edition = "2021"
 description = "VPGScout — 11v11 player and team scouting"
 build = "build.rs"

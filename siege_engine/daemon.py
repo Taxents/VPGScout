@@ -89,6 +89,18 @@ class Service:
         with closing(connect(self.db,read_only=True)) as c:
             if version(c,"video_schema")!=SCHEMA:
                 raise RuntimeError("Migrate the Studio library before launching the worker")
+        # Non-blocking initial pull from VPGScout Cloud Master DB on startup.
+        threading.Thread(target=self._initial_cloud_sync,name="cloud-sync-init",daemon=True).start()
+
+    def _initial_cloud_sync(self):
+        try:
+            from .cloud.sync import sync_from_cloud
+            with closing(connect(self.db)) as c:
+                res=sync_from_cloud(c)
+                if res.get("applied"):
+                    LOG.info("cloud startup sync applied=%s seq=%s",res["applied"],res.get("next_seq"))
+        except Exception as exc:
+            LOG.info("cloud startup sync skipped (%s)",type(exc).__name__)
 
     def close(self):
         self.watchdog.close()
@@ -207,6 +219,23 @@ class Service:
         from siege_ai_v2 import scouting_dispatch as dispatch,scouting_gate
         def processor(db,mid,view,progress):
             self.pipeline().check()
+            try:
+                from .cloud.sync import fetch_and_apply_cloud_match
+                cloud_hit=fetch_and_apply_cloud_match(c,mid)
+                if cloud_hit:
+                    progress(100,"Loaded verified match from VPGScout Cloud")
+                    return dict(
+                        status="complete",
+                        vod=view.get("vod") or "",
+                        start=0,
+                        revision=f"cloud:{cloud_hit['engine_version']}:{cloud_hit['sync_seq']}",
+                        login=view.get("login"),
+                        fast=True,
+                        existing=True,
+                        cloud=True,
+                    )
+            except Exception:
+                pass
             progress(8,"Matching clubs and clock")
             spec,state,existing,revision=self._window(c,owner,mid,progress,vod=view["vod"])
             if state=="PUBLISHED":
@@ -439,6 +468,13 @@ class Service:
                 with self.scan:
                     results=scan_tracked_leagues(self.db,manual=method=="sync",matchday=method=="matchday")
                     reconcile(c)
+                    try:
+                        from .cloud.sync import sync_from_cloud
+                        cloud_res=sync_from_cloud(c)
+                        if isinstance(results,dict):
+                            results["cloud_applied"]=int(cloud_res.get("applied") or 0)
+                    except Exception:
+                        pass
                     return results
             raise LookupError("Unknown request")
 
