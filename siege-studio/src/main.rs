@@ -1789,6 +1789,22 @@ fn main() -> Result<(), slint::PlatformError> {
     scouting_videos::install(&ui,&db_path);
     fixture_audit::install(&ui,&db_path);
     tray::install(&ui);
+    {
+        let ui_upd = ui.as_weak();
+        std::thread::spawn(move || {
+            if let update::Status::Available(_) = update::check(&|_| {}) {
+                if let update::Status::Ready(ver) = update::install_now(&|_| {}) {
+                    let _ = slint::invoke_from_event_loop(move || {
+                        if let Some(u) = ui_upd.upgrade() {
+                            u.set_status_text(
+                                format!("VPGScout {ver} installed — restart to finish updating").into(),
+                            );
+                        }
+                    });
+                }
+            }
+        });
+    }
     ui.set_engine_enabled(modern);
     ui.set_active_tab(3);
     ui.set_indexed_players(count_indexed_players(&db_path));
