@@ -416,11 +416,32 @@ fn blake2b_512(input: &[u8]) -> [u8; 64] {
     out
 }
 
+fn allowed_release_url(url: &str) -> bool {
+    let Ok(parsed) = url::Url::parse(url) else {
+        return false;
+    };
+    if parsed.scheme() != "https" {
+        return false;
+    }
+    matches!(
+        parsed.host_str(),
+        Some(
+            "api.github.com"
+                | "github.com"
+                | "objects.githubusercontent.com"
+                | "release-assets.githubusercontent.com"
+        )
+    )
+}
+
 fn get_json(url: &str) -> Option<Value> {
     serde_json::from_slice(&get_bytes(url, 4 * 1024 * 1024)?).ok()
 }
 
 fn get_bytes(url: &str, limit: u64) -> Option<Vec<u8>> {
+    if !allowed_release_url(url) {
+        return None;
+    }
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -470,6 +491,16 @@ mod tests {
     #[test]
     fn placeholder_key_refused() {
         assert!(decode_minisign_pubkey(PUBLIC_KEY).is_err());
+    }
+
+    #[test]
+    fn release_urls_pinned_to_github_https() {
+        assert!(allowed_release_url("https://api.github.com/repos/Taxents/VPGScout/releases"));
+        assert!(allowed_release_url("https://github.com/Taxents/VPGScout/releases/download/v3.0.1/vpgscout.update"));
+        assert!(allowed_release_url("https://objects.githubusercontent.com/github-production-release-asset-123"));
+        assert!(!allowed_release_url("http://github.com/Taxents/VPGScout/releases"));
+        assert!(!allowed_release_url("https://evil.example.com/vpgscout.update"));
+        assert!(!allowed_release_url("file:///C:/Windows/System32/cmd.exe"));
     }
 
     #[test]

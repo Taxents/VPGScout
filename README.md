@@ -1,24 +1,29 @@
+<p align="center">
+  <img src="docs/logo.png" alt="VPGScout" width="96" height="96" />
+</p>
+
 # VPGScout
 
-Local-first FC Pro Clubs / VPG tactical scouting desktop app + zero-trust shared cloud database.
+Free 11v11 scouting and match analysis app for Windows
 
-## Architecture
-- **Desktop App (`siege-studio/`)**: Native Rust + Slint UI with signed Ed25519 (`minisign`) GitHub Releases auto-updater (`src/update.rs`), local SQLite scouting store, and one-sided attacking heatmaps.
-- **VOD & Telemetry Engine (`siege_engine/`, `siege_ai_v2/`)**: Local GPU-accelerated VOD processing (RadarNet-v5 ONNX, 5-way orientation consensus, scoreboard goal oracle, 11v11 global identity solver, pre-match lobby probe, and official EA Pro Clubs API sync).
-- **Zero-Trust Cloud Master DB (`cloud/worker/`)**: Free-tier Cloudflare Workers + Cloudflare D1 API that shares verified official match telemetry across all VPGScout users without ever exposing DB credentials or uploading private user data.
+## Fast & Local-First
 
-## Security Guarantees
-- **Signed Auto-Updates**: Every release binary (`vpgscout.update`) is signed in CI with `minisign` (Ed25519 + BLAKE2b-512) and bound to `version:X.Y.Z` in the signed trusted comment. The publish workflow runs zero project code.
-- **Zero-Trust Cloud Sync**:
-  - Clients hold zero DB credentials.
-  - The Worker independently verifies every uploaded `match_id`, team ID, score, and participant list against the official VPG Public API.
-  - Monotonic anti-downgrade overwrite ensures newer engine versions or higher-quality processing always win and older/malicious clients can never poison the master DB.
-  - Private user data (`shortlists`, `squad_plans`, `club_contracts`, local file paths, credentials) is never read or transmitted.
+Runs locally on your GPU only when you want it to
 
-## Release Flow
-1. Generate a one-time signing keypair: `minisign -G -W -p vpgscout.pub -s vpgscout.key`
-2. Paste line 2 of `vpgscout.pub` into `siege-studio/src/update.rs` (`PUBLIC_KEY`), and add `vpgscout.key` as GitHub Actions secret `MINISIGN_KEY` (plus `MINISIGN_PASSWORD` if passphrase-protected).
-3. Cut a release: `.\tools\release.ps1 3.0.1`
+Auto-processing is off by default and pauses automatically whenever FC is running
 
-## Cloud Master DB Setup (Free Tier)
-See [cloud/worker/README.md](cloud/worker/README.md) for the 3-step Cloudflare Workers + D1 deployment.
+## Features
+
+Scouts every player and club across VPG leagues with match ratings, roles, form, and tactical profiles
+
+Turns match VODs into one-sided attacking heatmaps, xG, passing networks, and 11v11 event timelines
+
+Pulls official EA Pro Clubs match stats and pre-match lobby lineups for accurate player attribution
+
+Shared zero-trust cloud master database so verified match processing syncs across everyone using the app
+
+Private shortlists, squad plans, and notes always stay local on your machine
+
+## Download
+
+Get `VPGScoutSetup.exe` from the [latest release](https://github.com/Taxents/VPGScout/releases/latest). It verifies every update with Ed25519 signatures and updates itself after that.

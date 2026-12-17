@@ -56,7 +56,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force out | Out-Null
-          Copy-Item siege-studio/target/release/siege-studio.exe out/VPGScout.exe
+          Copy-Item siege-studio/target/release/vpgscout.exe out/VPGScout.exe
           Copy-Item out/VPGScout.exe out/vpgscout.update
           (Get-FileHash out/vpgscout.update -Algorithm SHA256).Hash.ToLower() | Set-Content out/vpgscout.update.sha256 -NoNewline -Encoding ascii
 

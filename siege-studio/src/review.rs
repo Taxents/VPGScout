@@ -9,7 +9,7 @@ slint::slint! {
  import { Button, Slider, LineEdit, CheckBox } from "std-widgets.slint";
  export struct Marker { px:float, py:float, legend:string, tone:color, estimated:bool, camera:bool, peer:bool, ball:bool }
  export component ReviewWindow inherits Window {
-    title: "Siege Studio    Evidence review";
+    title: "VPGScout    Evidence review";
     background: #10171f;
     width: 1100px; height: 740px;
     in property <[Marker]> dots;

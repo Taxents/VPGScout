@@ -777,8 +777,8 @@ export component AppWindow inherits Window {
     callback lib-back();
     callback lib-seek(int,bool);
 
-    title: "Siege Studio";
-    icon: @image-url("../assets/siege_logo.png");
+    title: "VPGScout";
+    icon: @image-url("../assets/vpgscout_logo.png");
     min-width: 1180px;
     min-height: 740px;
     preferred-width: 1440px;
@@ -1086,7 +1086,7 @@ export component AppWindow inherits Window {
 
     // Collapsible Automated AI VOD Processing Queue Sidebar
     in-out property <bool> queue-open: false;
-    in-out property <bool> queue-auto-enabled: true;
+    in-out property <bool> queue-auto-enabled: false;
     in property <bool> queue-gaming-paused: false;
     in-out property <string> queue-throttle: "balanced"; // "full" | "balanced" | "eco"
     in-out property <int> queue-tab: 0; // 0=Active, 1=Done, 2=Waiting/Skip
@@ -1275,7 +1275,7 @@ export component AppWindow inherits Window {
                 spacing: 12px;
                 alignment: space-between;
 
-                // Brand mark (Real transparent Siege crest!)
+                // Brand mark (VPGScout logo)
                 HorizontalLayout {
                     spacing: 10px;
                     alignment: start;
@@ -1284,12 +1284,12 @@ export component AppWindow inherits Window {
                         Image {
                             width: 28px;
                             height: 28px;
-                            source: @image-url("../assets/siege_logo.png");
+                            source: @image-url("../assets/vpgscout_logo.png");
                             image-fit: contain;
                         }
                     }
                     Text {
-                        text: "Siege";
+                        text: "VPGScout";
                         color: T.text;
                         font-size: 16px;
                         font-weight: 700;

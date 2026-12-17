@@ -17,7 +17,7 @@ mod native {
     static RUNNING: AtomicBool = AtomicBool::new(false);
     static EXPLORER_RESTART: AtomicU32 = AtomicU32::new(0);
     const CLICK: u32 = WM_APP + 24;
-    const CLASS: &str = "SiegeStudio.FixtureWorker.TrayWindow.3";
+    const CLASS: &str = "VPGScout.FixtureWorker.TrayWindow.3";
     fn wide(s: &str) -> Vec<u16> {
         s.encode_utf16().chain([0]).collect()
     }
@@ -43,9 +43,9 @@ mod native {
                         PostQuitMessage(0);
                         return 0;
                     }
-                    AppendMenuW(menu, MF_STRING, 1, wide("Open Siege Studio").as_ptr());
+                    AppendMenuW(menu, MF_STRING, 1, wide("Open VPGScout").as_ptr());
                     AppendMenuW(menu, MF_SEPARATOR, 0, null());
-                    AppendMenuW(menu, MF_STRING, 2, wide("Quit Siege Studio").as_ptr());
+                    AppendMenuW(menu, MF_STRING, 2, wide("Quit VPGScout").as_ptr());
                     let mut pos: POINT = std::mem::zeroed();
                     GetCursorPos(&mut pos);
                     SetForegroundWindow(hwnd);
@@ -74,7 +74,7 @@ mod native {
     }
 
     fn pixels() -> Option<Vec<u8>> {
-        let mut icon = image::load_from_memory(include_bytes!("../assets/siege_logo.png"))
+        let mut icon = image::load_from_memory(include_bytes!("../assets/vpgscout_logo.png"))
             .ok()?
             .resize_exact(32, 32, image::imageops::FilterType::Lanczos3)
             .to_rgba8()
@@ -137,7 +137,7 @@ mod native {
         } else {
             icon
         };
-        for (c, v) in data.szTip.iter_mut().zip("Siege Studio".encode_utf16()) {
+        for (c, v) in data.szTip.iter_mut().zip("VPGScout".encode_utf16()) {
             *c = v;
         }
         let result = if Shell_NotifyIconW(NIM_ADD, &data) != 0 {

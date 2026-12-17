@@ -1,8 +1,8 @@
 [package]
-name = "siege-studio"
+name = "vpgscout"
 version = "3.0.0"
 edition = "2021"
-description = "Siege Studio for 11v11 player and team scouting"
+description = "VPGScout — 11v11 player and team scouting"
 build = "build.rs"
 
 [dependencies]

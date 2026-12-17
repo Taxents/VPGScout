@@ -3201,7 +3201,7 @@ fn main() -> Result<(), slint::PlatformError> {
     radar_timer.stop();
 
     // ==================== AUTOMATED LEAGUE TRACKER & COLLAPSIBLE VOD QUEUE ====================
-    let queue_auto_enabled = Arc::new(AtomicBool::new(true));
+    let queue_auto_enabled = Arc::new(AtomicBool::new(false));
     {
         let report = locate_ai_work_root().join("siege-studio/validation/review.html");
         ui.set_review_available(report.is_file());
@@ -3536,7 +3536,7 @@ fn main() -> Result<(), slint::PlatformError> {
         });
     }
 
-    // Managed In-App Background Queue Coordinator (ONLY runs while siege-studio.exe is open; zero orphan workers!)
+    // Managed In-App Background Queue Coordinator (ONLY runs while vpgscout.exe is open; zero orphan workers!)
     {
         let db_bg = db_path.clone();
         let rdir_bg = runs_dir.clone();
