@@ -1802,6 +1802,26 @@ fn main() -> Result<(), slint::PlatformError> {
         }
     }
     let media = Arc::new(Mutex::new(MediaCache::new()));
+    if !cfg!(test) {
+        let db_f = db_path.clone();
+        rt.spawn(async move {
+            let nats: Vec<String> = db::open_conn(&db_f)
+                .ok()
+                .and_then(|c| {
+                    c.prepare("SELECT DISTINCT nationality FROM player_meta WHERE TRIM(COALESCE(nationality,''))<>''")
+                        .ok()
+                        .and_then(|mut st| {
+                            st.query_map([], |r| r.get::<_, String>(0))
+                                .ok()
+                                .map(|rows| rows.filter_map(Result::ok).collect())
+                        })
+                })
+                .unwrap_or_default();
+            for nat in nats {
+                let _ = vpg_api::fetch_flag_bytes(&nat).await;
+            }
+        });
+    }
 
     let ui = AppWindow::new()?;
     fixture_library::install(&ui,&db_path);
@@ -3463,6 +3483,16 @@ fn main() -> Result<(), slint::PlatformError> {
         let ui_w = ui.as_weak();
         let auto_c = Arc::clone(&queue_auto_enabled);
         ui.on_queue_toggle_auto(move || {
+            if !modern && !locate_ai_work_root().join("siege_ai_v2/auto_queue.py").is_file() {
+                auto_c.store(false, Ordering::SeqCst);
+                if let Some(u) = ui_w.upgrade() {
+                    u.set_queue_auto_enabled(false);
+                    u.set_status_text(
+                        "Automatic VOD analysis requires the local analysis runtime.".into(),
+                    );
+                }
+                return;
+            }
             let next = !auto_c.load(Ordering::SeqCst);
             auto_c.store(next, Ordering::SeqCst);
             if let Some(u) = ui_w.upgrade() {
@@ -3866,9 +3896,11 @@ fn main() -> Result<(), slint::PlatformError> {
         std::thread::spawn(move || {
             let (db_bg, auto_bg, shut_bg, ui_bg) = (db_worker,auto_worker,shut_worker,ui_worker);
             let work_root = locate_ai_work_root();
+            let worker_ready = modern || work_root.join("siege_ai_v2/auto_queue.py").is_file();
             while !shut_bg.load(Ordering::SeqCst) {
                 std::thread::sleep(Duration::from_secs(3));
                 if shut_bg.load(Ordering::SeqCst) {break;}
+                if !worker_ready { continue; }
                 let automatic=auto_bg.load(Ordering::SeqCst);
                 let explicit=modern && worker_ipc::ready(&db_bg);
                 if !automatic && !explicit {continue;}

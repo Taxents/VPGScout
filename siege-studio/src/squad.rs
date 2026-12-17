@@ -225,11 +225,9 @@ fn read_plan(db_path:&Path,plan_key:&str)->rusqlite::Result<SavedSquad>{
         return Ok(sq)
     }
     let shape=match plan_key{"plan_2"=>"4-2-3-1","plan_3"=>"3-5-2",_=>"3-1-4-2"};
-    let seeded=autofill_club_squad(db_path,"Siege",shape);
-    // Seed only a genuinely new plan. Concurrent launches cannot replace
-    // an edit already made in a different window.
-    if !write_plan(db_path,plan_key,&seeded,None)? {return read_plan(db_path,plan_key);}
-    Ok(seeded)
+    // Release builds start with a cleared lineup. Never seed a club-specific
+    // roster implicitly; users fill slots explicitly.
+    Ok(SavedSquad{formation:shape.to_owned(),..Default::default()})
 }
 
 pub fn save_squad_plan_key(db_path:&Path,plan_key:&str,sq:&SavedSquad)->rusqlite::Result<()> {

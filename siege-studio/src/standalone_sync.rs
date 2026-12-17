@@ -487,6 +487,7 @@ fn apply_standings(db_path: &Path, slug: &str, season: &str, raw: &Value, now: &
         name: String,
         slug: String,
         abbr: String,
+        logo_id: String,
         played: i64,
         wins: i64,
         draws: i64,
@@ -538,7 +539,11 @@ fn apply_standings(db_path: &Path, slug: &str, season: &str, raw: &Value, now: &
             if p > 0 { p } else { (idx + 1) as i64 }
         };
         let abbr = clean_text(&j_str(team_obj, &["team_abbr", "abbr", "short_name", "team_abbr"]));
-        parsed.push(Row { position, name, slug, abbr, played, wins, draws, losses, gf, ga, gd, points });
+        let logo_id = {
+            let v = clean_text(&j_str(team_obj, &["team_logo", "logo_id", "logo"]));
+            if v.is_empty() { clean_text(&j_str(item, &["team_logo", "logo_id", "logo"])) } else { v }
+        };
+        parsed.push(Row { position, name, slug, abbr, logo_id, played, wins, draws, losses, gf, ga, gd, points });
     }
     let weight: f64 = open_conn(db_path)
         .ok()
@@ -588,14 +593,15 @@ fn apply_standings(db_path: &Path, slug: &str, season: &str, raw: &Value, now: &
         )
         .map_err(|e| e.to_string())?;
         tx.execute(
-            "INSERT INTO clubs (team_slug, team_name, team_abbr, current_league_slug, elo_rating, last_synced_utc)
-             VALUES (?1,?2,?3,?4,?5,?6)
+            "INSERT INTO clubs (team_slug, team_name, team_abbr, current_league_slug, elo_rating, last_synced_utc, logo_id)
+             VALUES (?1,?2,?3,?4,?5,?6,?7)
              ON CONFLICT(team_slug) DO UPDATE SET
                team_name=excluded.team_name,
                team_abbr=COALESCE(NULLIF(excluded.team_abbr,''), clubs.team_abbr),
                current_league_slug=COALESCE(NULLIF(clubs.current_league_slug,''), excluded.current_league_slug),
-               last_synced_utc=excluded.last_synced_utc",
-            params![r.slug, r.name, r.abbr, slug, elo, now],
+               last_synced_utc=excluded.last_synced_utc,
+               logo_id=COALESCE(NULLIF(excluded.logo_id,''), clubs.logo_id)",
+            params![r.slug, r.name, r.abbr, slug, elo, now, r.logo_id],
         )
         .map_err(|e| e.to_string())?;
     }

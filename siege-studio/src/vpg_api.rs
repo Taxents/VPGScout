@@ -1,4 +1,4 @@
-//! VPG public data is written by the per-library worker. The UI only reads
+﻿//! VPG public data is written by the per-library worker. The UI only reads
 //! SQLite and keeps a local image cache. An unavailable worker is never a
 //! reason to write through the compatibility adapter.
 use crate::db::open_conn;
@@ -35,6 +35,10 @@ fn pre_migration(db: &Path) -> bool {
             .unwrap_or(false),
         Err(_) => false,
     }
+}
+
+fn use_legacy(db: &Path) -> bool {
+    pre_migration(db) || !crate::worker_ipc::runtime_available()
 }
 
 async fn provider<T: serde::de::DeserializeOwned>(db: &Path, params: Value) -> Result<T, String> {
@@ -149,7 +153,7 @@ pub async fn fetch_vpg_image_bytes(kind: &str, image_id: &str) -> Option<Vec<u8>
         return None;
     }
     let bytes = resp.bytes().await.ok()?.to_vec();
-    if bytes.len() > 200 {
+    if bytes.len() > 16 {
         let _ = std::fs::write(&fpath, &bytes);
         return Some(bytes);
     }
@@ -187,7 +191,7 @@ pub async fn fetch_flag_bytes(nat: &str) -> Option<Vec<u8>> {
     let cc = normalize_flag_code(nat)?;
     let fpath = cache_dir().join("flags").join(format!("{cc}.png"));
     if let Ok(bytes) = std::fs::read(&fpath) {
-        if bytes.len() > 100 {
+        if bytes.len() > 8 {
             return Some(bytes);
         }
     }
@@ -198,7 +202,7 @@ pub async fn fetch_flag_bytes(nat: &str) -> Option<Vec<u8>> {
         return None;
     }
     let bytes = resp.bytes().await.ok()?.to_vec();
-    if bytes.len() > 100 {
+    if bytes.len() > 8 {
         let _ = std::fs::write(&fpath, &bytes);
         return Some(bytes);
     }
@@ -206,14 +210,14 @@ pub async fn fetch_flag_bytes(nat: &str) -> Option<Vec<u8>> {
 }
 
 pub async fn fetch_club_signed_contracts(db: &Path, slug: &str, name: &str) -> Result<Vec<String>, String> {
-    if pre_migration(db) {
+    if use_legacy(db) {
         return legacy::fetch_club_signed_contracts(db, slug, name).await;
     }
     provider(db, json!({"action":"contracts","slug":slug,"name":name})).await
 }
 
 pub async fn fetch_player_medals(db: &Path, username: &str) -> Vec<VpgMedal> {
-    if pre_migration(db) {
+    if use_legacy(db) {
         return legacy::fetch_player_medals(db, username).await;
     }
     let mut medals = match get_cached_medals(db, username) {
@@ -228,7 +232,7 @@ pub async fn fetch_player_medals(db: &Path, username: &str) -> Vec<VpgMedal> {
 }
 
 pub async fn fetch_player_avatar_bytes(db: &Path, username: &str) -> Option<Vec<u8>> {
-    if pre_migration(db) {
+    if use_legacy(db) {
         return legacy::fetch_player_avatar_bytes(db, username).await;
     }
     let id = match get_cached_image_id(db, username) {
@@ -239,7 +243,7 @@ pub async fn fetch_player_avatar_bytes(db: &Path, username: &str) -> Option<Vec<
 }
 
 pub async fn fetch_club_logo_bytes(db: &Path, slug: &str) -> Option<Vec<u8>> {
-    if pre_migration(db) {
+    if use_legacy(db) {
         return legacy::fetch_club_logo_bytes(db, slug).await;
     }
     let id = match get_cached_club_logo_id(db, slug) {
@@ -250,7 +254,7 @@ pub async fn fetch_club_logo_bytes(db: &Path, slug: &str) -> Option<Vec<u8>> {
 }
 
 pub async fn enrich_missing_nationalities(db: &Path, usernames: Vec<String>) -> usize {
-    if pre_migration(db) {
+    if use_legacy(db) {
         return legacy::enrich_missing_nationalities(db, usernames).await;
     }
     let flags: Vec<String> =
@@ -266,7 +270,7 @@ pub async fn hydrate_player_from_vpg(
     username: &str,
     max_seasons: usize,
 ) -> Result<(String, usize), String> {
-    if pre_migration(db) {
+    if use_legacy(db) {
         return legacy::hydrate_player_from_vpg(db, username, max_seasons).await;
     }
     let result: (String, usize) = provider(
@@ -283,7 +287,7 @@ pub async fn hydrate_player_from_vpg(
 }
 
 pub async fn hydrate_club_roster(db: &Path, slug: &str, max_players: usize) -> Result<usize, String> {
-    if pre_migration(db) {
+    if use_legacy(db) {
         return legacy::hydrate_club_roster(db, slug, max_players).await;
     }
     let count: usize = provider(db, json!({"action":"roster","slug":slug,"max_players":max_players})).await?;
@@ -293,3 +297,4 @@ pub async fn hydrate_club_roster(db: &Path, slug: &str, max_players: usize) -> R
     let _ = fetch_club_logo_bytes(db, slug).await;
     Ok(count)
 }
+
