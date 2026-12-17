@@ -25,6 +25,7 @@
 *.mp4
 *.mkv
 *.ts
+!cloud/worker/src/*.ts
 *.mov
 *.flv
 *.pt

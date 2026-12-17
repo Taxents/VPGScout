@@ -1744,8 +1744,14 @@ fn main() -> Result<(), slint::PlatformError> {
         return Ok(());
     }
     if command.as_deref() == Some(std::ffi::OsStr::new("--standalone-sync")) {
-        let db_path=args.next().map(PathBuf::from).unwrap_or_else(locate_db_path);
-        match standalone_sync::sync_vpg_and_cloud(&db_path) {
+        let mut force=false;
+        let mut db_opt=None;
+        for arg in args {
+            if arg == std::ffi::OsString::from("--force") { force=true; }
+            else if db_opt.is_none() { db_opt=Some(PathBuf::from(arg)); }
+        }
+        let db_path=db_opt.unwrap_or_else(locate_db_path);
+        match standalone_sync::sync_vpg_and_cloud_force(&db_path, force) {
             Ok(report)=>println!("{report}"),
             Err(e)=>{eprintln!("Sync failed. {e}");std::process::exit(1);}
         }
@@ -1788,7 +1794,7 @@ fn main() -> Result<(), slint::PlatformError> {
     let db_path = locate_db_path();
     let _ = standalone_sync::ensure_db_initialized(&db_path);
     let runs_dir = locate_runs_dir();
-    let modern=worker_ipc::enabled(&db_path);
+    let modern=worker_ipc::enabled(&db_path) && worker_ipc::runtime_available();
     let warm=count_indexed_players(&db_path)>0;
     if !warm {
         if let Err(message)=rating::refresh_ratings(&db_path,false) {
@@ -3654,6 +3660,7 @@ fn main() -> Result<(), slint::PlatformError> {
             let mut last_sched_day: Option<chrono::NaiveDate> = None;
             let mut next_matchday = Instant::now();
             let mut retry_at=Instant::now();
+            let mut last_cloud_pull=Instant::now();
             while !shut_bg.load(Ordering::SeqCst) {
                 std::thread::sleep(Duration::from_secs(3));
                 if shut_bg.load(Ordering::SeqCst) {
@@ -3748,6 +3755,20 @@ fn main() -> Result<(), slint::PlatformError> {
                     });
                     continue;
                 }
+                // Keep verified cloud data fresh even when a full VPG league scan is not due.
+                if last_cloud_pull.elapsed() >= Duration::from_secs(600) {
+                    last_cloud_pull = Instant::now();
+                    let applied = standalone_sync::sync_cloud_only(&db_bg).unwrap_or(0);
+                    if applied > 0 {
+                        let _ = rating::refresh_ratings(&db_bg, false);
+                        let handle=ui_bg.clone();
+                        let _=slint::invoke_from_event_loop(move||if let Some(u)=handle.upgrade(){
+                            scouting_videos::invalidate();
+                            if u.get_active_tab()==3{u.invoke_refresh_scouting();}
+                            if u.get_active_tab()==4{u.invoke_load_club(u.get_club_slug());}
+                        });
+                    }
+                }
                 // Data sync (standings, boards, fixtures, cloud pull) runs ONLY: once at startup,
                 // at 00:00 UTC on Tue/Wed/Fri (after Mon/Tue/Thu VPG games finalize), or manually.
                 // The Auto toggle gates GPU VOD processing only (worker thread below).
@@ -3776,7 +3797,10 @@ fn main() -> Result<(), slint::PlatformError> {
                     });
                     let report=if modern {
                         let method=if manual_scan{"sync"}else if matchday{"matchday"}else{"scan"};
-                        worker_ipc::call(&db_bg,method,serde_json::json!({})).ok()
+                        match worker_ipc::call(&db_bg,method,serde_json::json!({})) {
+                            Ok(r)=>Some(r),
+                            Err(_)=>standalone_sync::sync_vpg_and_cloud_force(&db_bg, manual_scan).ok(),
+                        }
                     } else if work_root.join("siege_ai_v2/auto_queue.py").is_file() {
                         spawn_hidden_python(&work_root,&[
                         "-m","siege_ai_v2.auto_queue","--action",if manual_scan{"sync"}else if matchday{"matchday"}else{"scan"},
@@ -3788,7 +3812,7 @@ fn main() -> Result<(), slint::PlatformError> {
                         result.ok().filter(|o|o.status.success())
                     }).and_then(|o|serde_json::from_slice::<serde_json::Value>(&o.stdout).ok())
                     } else {
-                        standalone_sync::sync_vpg_and_cloud(&db_bg).ok()
+                        standalone_sync::sync_vpg_and_cloud_force(&db_bg, manual_scan).ok()
                     };
                     checking_results.store(false,Ordering::SeqCst);
                     if matchday {

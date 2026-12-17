@@ -164,6 +164,40 @@ def ensure_cloud_tables(conn: sqlite3.Connection) -> None:
         )
 
 
+def _resolve_team_ids(conn: sqlite3.Connection, match_id: int, home_slug: str, away_slug: str) -> tuple[int, int]:
+    """Resolve official VPG team IDs for the production fixtures schema.
+
+    Production fixtures store team slugs rather than numeric VPG IDs. Use the
+    local verified club-id map first, then the official public match record.
+    """
+    ids: dict[str, int] = {}
+    if _table_exists(conn, "studio_club_ids"):
+        for slug, tid in conn.execute("SELECT team_slug, vpg_team_id FROM studio_club_ids"):
+            if slug and isinstance(tid, int) and tid > 0:
+                ids[str(slug).casefold()] = tid
+    home_id = ids.get(home_slug.casefold(), 0) if home_slug else 0
+    away_id = ids.get(away_slug.casefold(), 0) if away_slug else 0
+    if home_id > 0 and away_id > 0:
+        return home_id, away_id
+    try:
+        url = f"https://api.virtualprogaming.com/public/matches/{int(match_id)}/"
+        req = urllib.request.Request(url, headers={
+            "Accept": "application/json",
+            "User-Agent": f"VPGScout/{ENGINE_VERSION}",
+        })
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            raw = json.loads(resp.read(256 * 1024).decode("utf-8"))
+        meta = raw.get("data") if isinstance(raw, dict) and isinstance(raw.get("data"), dict) else raw
+        if isinstance(meta, dict):
+            h = meta.get("home_id") or meta.get("home_team_id") or (meta.get("home_team") or {}).get("id")
+            a = meta.get("away_id") or meta.get("away_team_id") or (meta.get("away_team") or {}).get("id")
+            if isinstance(h, int) and isinstance(a, int) and h > 0 and a > 0:
+                return h, a
+    except Exception:
+        pass
+    return home_id, away_id
+
+
 def _assert_no_private_leak(serialized: str) -> None:
     low = serialized.lower()
     for bad in FORBIDDEN_SUBSTRINGS:
@@ -179,17 +213,29 @@ def build_official_match_payload(
 ) -> dict[str, Any]:
     """Build a strictly sanitized, public-only official match payload for cloud upload."""
     mid = int(match_id)
-    fix = conn.execute(
-        """SELECT match_id, home_team_id, away_team_id, home_score, away_score
-           FROM fixtures WHERE match_id=?""",
-        (mid,),
-    ).fetchone()
-    if not fix:
-        raise ValueError(f"Fixture {mid} not found")
-    home_team_id = int(fix[1])
-    away_team_id = int(fix[2])
-    home_score = int(fix[3])
-    away_score = int(fix[4])
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(fixtures)")}
+    if {"home_team_id", "away_team_id"} <= columns:
+        fix = conn.execute(
+            """SELECT match_id, home_team_id, away_team_id, home_score, away_score
+               FROM fixtures WHERE match_id=?""",
+            (mid,),
+        ).fetchone()
+        if not fix:
+            raise ValueError(f"Fixture {mid} not found")
+        home_team_id, away_team_id = int(fix[1] or 0), int(fix[2] or 0)
+        home_score, away_score = int(fix[3]), int(fix[4])
+    else:
+        fix = conn.execute(
+            """SELECT match_id, home_slug, away_slug, home_score, away_score
+               FROM fixtures WHERE match_id=?""",
+            (mid,),
+        ).fetchone()
+        if not fix:
+            raise ValueError(f"Fixture {mid} not found")
+        home_score, away_score = int(fix[3]), int(fix[4])
+        home_team_id, away_team_id = _resolve_team_ids(conn, mid, str(fix[1] or ""), str(fix[2] or ""))
+    if home_team_id <= 0 or away_team_id <= 0:
+        raise ValueError(f"Official team identifiers unavailable for match {mid}")
 
     run = conn.execute(
         """SELECT r.revision_sha, r.source_type, r.source_key, r.engine_version,
@@ -206,7 +252,13 @@ def build_official_match_payload(
     source_type = str(run[1] or "")
     source_key = str(run[2] or "")
     raw_engine = str(run[3] or ENGINE_VERSION)
-    engine_version = raw_engine if _parse_semver(raw_engine) else ENGINE_VERSION
+    # Older local runtimes recorded their packaging version (3.0.0) in this
+    # column. Only publish versions at or above the current cloud engine.
+    engine_version = (
+        raw_engine
+        if _parse_semver(raw_engine) and compare_semver(raw_engine, ENGINE_VERSION) >= 0
+        else ENGINE_VERSION
+    )
     live_ticks = max(0, int(run[4] or 0))
     supported_ticks = max(0, int(run[5] or 0))
     clean_ratio = round(min(1.0, supported_ticks / max(1, live_ticks)), 4) if live_ticks > 0 else 0.0

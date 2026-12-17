@@ -30,6 +30,16 @@ pub fn migrated(c: &Connection) -> bool {
         == Some(3)
 }
 
+pub fn runtime_available() -> bool {
+    let root = crate::locate_ai_work_root();
+    let python = if cfg!(windows) {
+        "siege-studio/runtime/v3/Scripts/python.exe"
+    } else {
+        "siege-studio/runtime/v3/bin/python"
+    };
+    root.join(python).is_file() && root.join("siege_engine/daemon.py").is_file()
+}
+
 pub fn enabled(db: &Path) -> bool {
     Connection::open_with_flags(db, OpenFlags::SQLITE_OPEN_READ_ONLY).is_ok_and(|c| migrated(&c))
 }
