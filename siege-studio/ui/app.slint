@@ -210,7 +210,14 @@ component LeagueHeader inherits Rectangle {
                 width: 140px; height: 31px; model: ["Off","Stats","Stats and VODs"];
                 choice: root.league.sync-mode == "full_vod" ? "Stats and VODs" : root.league.sync-mode == "stats_only" ? "Stats" : "Off";
                 accessible-label: root.league.name + " automatic sync";
-                selected(mode) => { root.sync(mode == "Off" ? "disabled" : mode == "Stats" ? "stats_only" : "full_vod"); }
+                selected(mode) => {
+                    if mode == "Off" || mode == "Stats" || mode == "Stats and VODs" {
+                        let next = mode == "Off" ? "disabled" : mode == "Stats" ? "stats_only" : "full_vod";
+                        if next != root.league.sync-mode {
+                            root.sync(next);
+                        }
+                    }
+                }
             }
         }
     }

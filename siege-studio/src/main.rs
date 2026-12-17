@@ -3690,6 +3690,8 @@ fn main() -> Result<(), slint::PlatformError> {
         let ui_worker = ui_bg.clone();
         let checking_results = Arc::new(AtomicBool::new(db::matchday_pending(&db_bg)));
         let wait_for_results = checking_results.clone();
+        let sync_active = Arc::new(AtomicBool::new(false));
+        let sync_active_worker = Arc::clone(&sync_active);
         std::thread::spawn(move || {
             let work_root = locate_ai_work_root();
             let mut startup_done = false;
@@ -3794,8 +3796,10 @@ fn main() -> Result<(), slint::PlatformError> {
                 // Keep cloud data fresh and gradually backfill official match/player data.
                 if last_cloud_pull.elapsed() >= Duration::from_secs(600) {
                     last_cloud_pull = Instant::now();
+                    sync_active.store(true, Ordering::SeqCst);
                     let (cloud_applied, lineup_rows) =
                         standalone_sync::background_sync(&db_bg, None).unwrap_or((0, 0));
+                    sync_active.store(false, Ordering::SeqCst);
                     if cloud_applied > 0 || lineup_rows > 0 {
                         let _ = rating::refresh_ratings(&db_bg, false);
                         let handle=ui_bg.clone();
@@ -3832,6 +3836,7 @@ fn main() -> Result<(), slint::PlatformError> {
                         if !matchday {u.set_sync_running(true);}
                         if manual_scan {u.set_status_text("Updating VPG…".into());}
                     });
+                    sync_active.store(true, Ordering::SeqCst);
                     let report=if modern {
                         let method=if manual_scan{"sync"}else if matchday{"matchday"}else{"scan"};
                         match worker_ipc::call(&db_bg,method,serde_json::json!({})) {
@@ -3851,6 +3856,7 @@ fn main() -> Result<(), slint::PlatformError> {
                     } else {
                         standalone_sync::sync_vpg_and_cloud_force(&db_bg, manual_scan).ok()
                     };
+                    sync_active.store(false, Ordering::SeqCst);
                     checking_results.store(false,Ordering::SeqCst);
                     if matchday {
                         let Some(r) = report.as_ref() else {continue};
@@ -3913,7 +3919,9 @@ fn main() -> Result<(), slint::PlatformError> {
                 if !automatic && !explicit {continue;}
 
                 // 2. Process next ready queued match one-at-a-time on GPU (respects FC27.exe gaming guard!)
-                if explicit || (automatic && !wait_for_results.load(Ordering::SeqCst) && db::has_ready_job(&db_bg)) {
+                if !sync_active_worker.load(Ordering::SeqCst)
+                    && (explicit || (automatic && !wait_for_results.load(Ordering::SeqCst) && db::has_ready_job(&db_bg)))
+                {
                     let Some(_permit)=scouting_queue::permit(&worker_queue) else{continue};
                     if !matches!(scouting_queue::load(&worker_queue),Ok(None)){continue;}
                     let thr_now = thr_bg.lock().unwrap().clone();
